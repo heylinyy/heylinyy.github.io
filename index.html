@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>羽球報名</title>
+<meta property="og:title" content="羽球臨打報名">
+<meta property="og:description" content="點進來看場次、報名正取或備取">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f4ee; --card:#fff; --ink:#18231d; --muted:#6b756f; --line:#e2e5dc;
+    --green:#16603f; --green-2:#1f7a52; --green-soft:#e6f1ea;
+    --lime:#d6ef4f; --amber:#b86e00; --amber-soft:#fdf2dc;
+    --red:#b42318; --red-soft:#fdecea; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.5}
+  button,input,textarea{font:inherit;color:inherit}
+  .app{max-width:560px;margin:0 auto;padding:0 16px 64px}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:18px 0 10px}
+  .brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;font-weight:900;font-size:19px;letter-spacing:.02em}
+  .brand svg{width:30px;height:30px}
+  h1.page-title{font-size:15px;font-weight:700;color:var(--muted);margin:14px 2px 10px;letter-spacing:.06em}
+  h2{font-size:17px;margin:0 0 12px}
+  .muted{color:var(--muted)}
+
+  /* buttons */
+  .btn{border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer;transition:transform .05s,background .15s}
+  .btn:active{transform:scale(.98)}
+  .btn[disabled]{opacity:.55;cursor:default}
+  .primary{background:var(--green);color:#fff}
+  .primary:hover{background:var(--green-2)}
+  .ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+  .ghost:hover{border-color:#cdd2c6}
+  .danger{background:var(--red);color:#fff}
+  .sm{padding:6px 12px;font-size:13px;border-radius:10px}
+  .xs{padding:4px 9px;font-size:12px;border-radius:8px;font-weight:600}
+  .block{width:100%;padding:14px;font-size:16px}
+  .link{background:none;border:0;padding:0;color:var(--green);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .back{background:none;border:0;padding:6px 0;color:var(--muted);cursor:pointer;font-weight:500}
+
+  /* event cards */
+  .cards{display:grid;gap:12px}
+  .card{display:flex;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+  .card:hover{border-color:#cdd5c8;box-shadow:0 4px 18px rgba(22,96,63,.07)}
+  .datebox{flex:0 0 64px;height:68px;border-radius:12px;background:var(--green);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+  .datebox b{font-size:21px;font-weight:900}
+  .datebox span{font-size:12px;opacity:.85;margin-top:3px}
+  .card-body{flex:1;min-width:0}
+  .card-title{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-sub{font-size:13px;color:var(--muted);margin-top:1px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--green-soft);color:var(--green)}
+  .chip.wait{background:var(--amber-soft);color:var(--amber)}
+  .chip.off{background:#eceee8;color:var(--muted)}
+  .chip.me{background:var(--lime);color:#2d3a00}
+
+  /* meter */
+  .meter{margin-top:10px}
+  .meter-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}
+  .bar{height:7px;border-radius:99px;background:#ecefe7;overflow:hidden;display:flex}
+  .bar i{display:block;height:100%}
+  .bar .m{background:var(--green)} .bar .w{background:#e9a63a}
+
+  /* event detail */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-top:12px}
+  .hero{position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:var(--lime);opacity:.35}
+  .hero-date{font-size:30px;font-weight:900;line-height:1.1;position:relative}
+  .hero-date small{font-size:17px;font-weight:700;margin-left:2px}
+  .hero-time{font-size:18px;font-weight:700;color:var(--green);margin-top:2px;position:relative}
+  .facts{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px;font-size:14px}
+  .facts li{display:flex;gap:10px}
+  .facts b{flex:0 0 36px;color:var(--muted);font-weight:500}
+  .note{white-space:pre-wrap;font-size:14px;background:#f6f7f2;border-radius:10px;padding:10px 12px;margin:12px 0 0}
+  .status{margin-top:14px}
+  .status-line{font-weight:700;font-size:15px}
+
+  /* form */
+  .field{display:block;margin-bottom:12px}
+  .field>span{display:block;font-size:13px;font-weight:700;margin-bottom:5px}
+  .input,.field input,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;outline:none;font-size:16px}
+  .field textarea{min-height:70px;resize:vertical}
+  .input:focus,.field input:focus,.field textarea:focus{border-color:var(--green)}
+  .ig-input{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+  .ig-input:focus-within{border-color:var(--green)}
+  .ig-input i{font-style:normal;color:var(--muted);padding:0 2px 0 12px;font-weight:700}
+  .ig-input input{border:0 !important;padding-left:4px !important;flex:1;min-width:0;outline:none;font-size:16px;padding:11px 12px;background:transparent}
+  .check{display:flex;align-items:center;gap:8px;font-size:14px;margin:2px 0 12px;cursor:pointer}
+  .check input{width:18px;height:18px;accent-color:var(--green)}
+  .friend{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center}
+  .friend .x{border:0;background:#eef0ea;border-radius:10px;width:38px;height:44px;cursor:pointer;font-size:18px;color:var(--muted)}
+  .friends-title{font-size:13px;font-weight:700;margin:4px 0 6px}
+  .hint{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .success{background:var(--green-soft);border:1.5px solid #bcdcc8;border-radius:var(--radius);padding:16px;margin-top:12px}
+  .success b{color:var(--green)}
+  .code{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;letter-spacing:.15em;background:#fff;border-radius:8px;padding:2px 10px;display:inline-block;margin:4px 0}
+  .closed-box{text-align:center;color:var(--muted);padding:22px 16px}
+
+  /* lists */
+  .list-head{display:flex;align-items:baseline;justify-content:space-between;margin:4px 0 8px}
+  .list-head h3{margin:0;font-size:16px}
+  .list-head span{font-size:13px;color:var(--muted)}
+  ol.people{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--line)}
+  ol.people li{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  ol.people li.mine{background:linear-gradient(90deg,rgba(214,239,79,.28),transparent)}
+  .num{flex:0 0 26px;height:26px;border-radius:50%;background:var(--green-soft);color:var(--green);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .wait-list .num{background:var(--amber-soft);color:var(--amber)}
+  .over-list .num{background:#eceee8;color:var(--muted)}
+  .who{flex:1;min-width:0}
+  .nm{font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .nm em{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px}
+  .nm em.me{background:var(--lime);color:#2d3a00}
+  .nm em.paid{background:var(--green-soft);color:var(--green)}
+  .sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sub a{color:var(--green-2);text-decoration:none;font-weight:500}
+  .row-actions{display:flex;gap:6px;flex-shrink:0}
+  .nm em.host{background:var(--green);color:#fff}
+  .friend-of{color:var(--amber);font-weight:700}
+  .map-link{margin-left:6px;color:var(--green-2);font-weight:700;text-decoration:none;white-space:nowrap}
+  .add-head{display:grid;grid-template-columns:1fr 1fr 1fr 38px;gap:8px;font-size:13px;font-weight:700;margin-bottom:5px}
+  .add-row{display:grid;grid-template-columns:1fr 1fr 1fr 38px;gap:8px;margin-bottom:8px;align-items:center}
+  .add-row .x{border:0;background:#eef0ea;border-radius:10px;width:38px;height:44px;cursor:pointer;font-size:18px;color:var(--muted)}
+  .extra-note{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .ts{font-size:12px;color:var(--muted);margin-top:1px}
+  .ts b{color:var(--ink);font-weight:600}
+  .cancel-log li{align-items:flex-start}
+  .nm em.role-main{background:var(--green-soft);color:var(--green)}
+  .nm em.role-wait{background:var(--amber-soft);color:var(--amber)}
+  .nm em.role-over,.nm em.by-self{background:#eceee8;color:var(--muted)}
+  .nm em.by-admin{background:var(--red-soft);color:var(--red)}
+  .promo{font-size:13px;font-weight:700;color:var(--amber);margin-top:4px}
+  .empty{color:var(--muted);font-size:14px;padding:14px 2px;border-top:1px solid var(--line);margin-bottom:18px}
+  .actions-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .admin-sum{font-size:13px;background:#f6f7f2;border-radius:10px;padding:8px 12px;margin-bottom:12px}
+
+  /* admin list */
+  .admin-ev{border-top:1px solid var(--line);padding:12px 0}
+  .admin-ev:first-child{border-top:0}
+  .admin-ev .t{font-weight:700}
+  .admin-ev .s{font-size:13px;color:var(--muted)}
+  .admin-ev .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .section-label{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;margin:16px 0 4px}
+
+  /* misc */
+  .loading{padding:50px 0;text-align:center;color:var(--muted)}
+  .spinner{width:26px;height:26px;border:3px solid #dfe3d8;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .err{background:var(--red-soft);color:var(--red);border-radius:12px;padding:12px 14px;font-size:14px;margin-top:12px}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#18231d;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw;z-index:50}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .modal{position:fixed;inset:0;background:rgba(15,25,20,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:40}
+  .modal.hidden{display:none}
+  .modal-box{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:400px}
+  .modal-body p{margin:0 0 6px}
+  .modal-body textarea{width:100%;min-height:200px;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:14px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="brand" id="homeBtn" type="button">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#16603f"/><path d="M11 22.5l5-13 5 13" fill="none" stroke="#d6ef4f" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 17h6" stroke="#d6ef4f" stroke-width="2"/><circle cx="16" cy="24" r="2.6" fill="#fff"/></svg>
+      <span id="groupName"></span>
+    </button>
+    <button class="btn ghost sm" id="adminBtn" type="button">管理者</button>
+  </header>
+  <main id="view"></main>
+</div>
+<div id="toast"></div>
+<div id="modal" class="modal hidden"><div class="modal-box"><div class="modal-body"></div><div class="modal-actions"></div></div></div>
+
+<script>
+/* ---------- 啟動資料；不在 Google Apps Script 裡時進入試玩模式 ---------- */
+/* ---------- 設定：資料存放在 Google 試算表，透過 Apps Script 存取 ---------- */
+const API_URL = 'https://script.google.com/macros/s/AKfycbykYID-1K1-Qs5i7RL3QDb93gE2bLH4jne5jH-2oXgsnOphYpUl3NMWIRN7cg3_V76nBw/exec';
+const DEMO = !API_URL || /[?&]demo=1/.test(location.search);
+const BOOT = {
+  eventId: (new URLSearchParams(location.search).get('e') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40),
+  appUrl: location.origin + location.pathname,
+  groupName: ''
+};
+const demoApi = DEMO ? makeDemoApi() : null;
+function makeDemoApi(){
+  const PWD = 'demo';
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = x => `${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`;
+  const today = () => ymd(new Date());
+  const t = new Date(); t.setDate(t.getDate() + 3);
+  const evs = [{ id:'demo1', date: ymd(t), start:'19:00', end:'21:00', venue:'示範運動中心', court:'2', fee:'200', cap:12, waitlist:4, deadline:'', status:'open', note:'這是試玩模式，資料不會儲存。\n管理者密碼：demo' }];
+  let sus = [{ id:'s1', eventId:'demo1', name:'阿華', ig:'hua_88', by:'', paid:false, token:'111111', t:1 },
+             { id:'s2', eventId:'demo1', name:'小美', ig:'mei', by:'', paid:false, token:'222222', t:2 }];
+  let seq = 10;
+  const parseDT = s => s ? new Date(s) : null;
+  const started = e => new Date() >= new Date(e.date + 'T' + (e.start || '00:00'));
+  const dlPassed = e => { const d = parseDT(e.deadline); return !!(d && new Date() > d); };
+  const isOpen = e => e.status !== 'closed' && !dlPassed(e) && !started(e);
+  const auth = p => { if (p !== PWD) throw new Error('管理者密碼錯誤（試玩模式密碼是 demo）'); };
+  const normIg = s => String(s || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@+/, '').replace(/[/?#].*$/, '').toLowerCase();
+  const find = id => { const e = evs.find(x => x.id === id); if (!e) throw new Error('找不到這個場次'); return e; };
+  const activeOf = id => sus.filter(s => s.eventId === id && !s.cancelledAt).sort((a, b) => a.t - b.t);
+  const roles = (e, list) => { const m = {}; list.forEach((s, i) => m[s.id] = i < e.cap ? 'main' : (i < e.cap + e.waitlist ? 'wait' : 'over')); return m; };
+  function shape(e, admin, withPeople){
+    const list = activeOf(e.id);
+    const people = list.map((s, i) => Object.assign({ id:s.id, name:s.name, by:s.by, host: String(s.token).indexOf('HOST-') === 0,
+      role: i < e.cap ? 'main' : (i < e.cap + e.waitlist ? 'wait' : 'over') }, admin ? { ig:s.ig, paid:s.paid, signedAt:s.t } : {}));
+    const cx = sus.filter(s => s.eventId === e.id && s.cancelledAt);
+    const o = Object.assign({}, e, { open:isOpen(e), started:started(e), deadlinePassed:dlPassed(e), total:people.length,
+      mainCount:Math.min(people.length, e.cap), waitCount:Math.max(0, Math.min(people.length - e.cap, e.waitlist)),
+      ids:people.map(p => p.id), past:e.date < today() });
+    if (withPeople) o.people = people;
+    if (admin) {
+      o.cancelCount = cx.length;
+      if (withPeople) o.cancelled = cx.map(s => ({ name:s.name, ig:s.ig, by:s.by, signedAt:s.t, cancelledAt:s.cancelledAt,
+        cancelBy:s.cancelBy, role:s.cancelRole, promoted:s.promoted })).sort((a, b) => b.cancelledAt - a.cancelledAt);
+    }
+    return o;
+  }
+  const byDate = (a, b) => (a.date + a.start).localeCompare(b.date + b.start);
+  const fns = {
+    getEvents: () => evs.filter(e => e.date >= today()).sort(byDate).map(e => shape(e, false, false)),
+    getEvent: (id, pwd) => shape(find(id), pwd === PWD, true),
+    signup(id, p){
+      const e = find(id); if (!isOpen(e)) throw new Error('這個場次已截止或關閉報名');
+      const name = String(p.name || '').trim(), ig = normIg(p.ig);
+      if (!name) throw new Error('請填寫名稱'); if (!ig) throw new Error('請填寫 IG 帳號');
+      if (!/^[a-z0-9._]{1,30}$/.test(ig)) throw new Error('IG 帳號格式不正確（只能有英文、數字、底線和點）');
+      const people = p.self !== false ? [{ name, ig, by:'' }] : [];
+      (p.friends || []).forEach(f => { const n = String(f.name || '').trim(); if (n) people.push({ name:n, ig:normIg(f.ig), by:name, byIg:ig }); });
+      const ex = activeOf(id);
+      const nf = people.filter(x => x.by).length;
+      if (nf) {
+        const had = ex.filter(s => s.by && (s.byIg === ig || s.by.toLowerCase() === name.toLowerCase())).length;
+        if (had + nf > 2) throw new Error(`每人最多帶 2 位朋友，你這場已經帶了 ${had} 位` + (had < 2 ? `，還能再帶 ${2 - had} 位` : ''));
+      }
+      people.forEach(x => {
+        if (ex.some(s => s.name.toLowerCase() === x.name.toLowerCase())) throw new Error(`名稱「${x.name}」已經有人用了，請加個字區分`);
+        if (x.ig && ex.some(s => s.ig === x.ig)) throw new Error('這個 IG 帳號已經報名過這個場次了');
+      });
+      const left = e.cap + e.waitlist - ex.length;
+      if (left <= 0) throw new Error('這場已額滿（含備取）');
+      if (people.length > left) throw new Error(`名額不足，含備取只剩 ${left} 位`);
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const rows = people.map(x => ({ id:'s' + (++seq), eventId:id, name:x.name, ig:x.ig, by:x.by, byIg:x.byIg || '', paid:false, token:code, t:Date.now() + seq }));
+      sus = sus.concat(rows);
+      return { code, created: rows.map(r => ({ id:r.id, name:r.name })), event: shape(e, false, true) };
+    },
+    cancel(sid, code, pwd){
+      const s = sus.find(x => x.id === sid && !x.cancelledAt); if (!s) throw new Error('找不到這筆報名，可能已經取消了');
+      if (pwd !== PWD && String(code) !== s.token) throw new Error('取消碼不符');
+      const e = find(s.eventId), before = activeOf(e.id), rb = roles(e, before);
+      const after = before.filter(x => x.id !== sid), ra = roles(e, after);
+      Object.assign(s, { cancelledAt: Date.now(), cancelBy: pwd === PWD ? 'admin' : 'self', cancelRole: rb[sid],
+        promoted: after.filter(x => rb[x.id] !== 'main' && ra[x.id] === 'main').map(x => x.name) });
+      return shape(e, pwd === PWD, true);
+    },
+    claimByCode(id, code){
+      const ids = activeOf(id).filter(s => s.token === String(code).trim()).map(s => s.id);
+      if (!ids.length) throw new Error('這個場次找不到這組取消碼（試玩：阿華的是 111111）');
+      return ids;
+    },
+    adminLogin: pwd => (auth(pwd), true),
+    setGroupName(pwd, name){ auth(pwd); name = String(name || '').trim(); if (!name) throw new Error('團名不能空白'); return name; },
+    adminEvents: pwd => (auth(pwd), evs.slice().sort(byDate).map(e => shape(e, true, false))),
+    saveEvent(pwd, d){
+      auth(pwd);
+      if (!d.date) throw new Error('請選擇日期'); if (!d.start) throw new Error('請填開始時間'); if (!String(d.venue).trim()) throw new Error('請填地點');
+      const cap = parseInt(d.cap, 10), wl = parseInt(d.waitlist, 10) || 0;
+      if (!(cap >= 1 && cap <= 200)) throw new Error('正取上限請填 1–200');
+      const ev = { date:d.date, start:d.start, end:d.end, venue:d.venue.trim(), court:d.court, fee:d.fee, cap, waitlist:wl, deadline:d.deadline, note:d.note, mapUrl:d.mapUrl };
+      const old = evs.find(x => x.id === d.id);
+      if (old) { Object.assign(old, ev); return old.id; }
+      if (d.hostJoin && !String(d.hostName || '').trim()) throw new Error('請填你的名稱（自動報名用）');
+      ev.id = 'demo' + (++seq); ev.status = 'open'; evs.push(ev);
+      if (d.hostJoin) sus.push({ id:'s' + (++seq), eventId:ev.id, name:d.hostName.trim(), ig:normIg(d.hostIg), by:'', token:'HOST-x', t:0 });
+      return ev.id;
+    },
+    setEventStatus: (pwd, id, st) => (auth(pwd), find(id).status = st === 'closed' ? 'closed' : 'open', true),
+    deleteEvent(pwd, id){ auth(pwd); const i = evs.findIndex(e => e.id === id); if (i >= 0) evs.splice(i, 1); sus = sus.filter(s => s.eventId !== id); return true; },
+    adminAddPeople(pwd, id, list){ auth(pwd); let e; (list || []).forEach(p => { if (String(p.name || '').trim()) e = fns.adminAddPerson(pwd, id, p); }); if (!e) throw new Error('請至少填一位的名稱'); return e; },
+    adminAddPerson(pwd, id, p){ auth(pwd); const e = find(id); const name = String(p.name || '').trim(); if (!name) throw new Error('請填名稱');
+      if (activeOf(id).some(s => s.name.toLowerCase() === name.toLowerCase())) throw new Error(`名稱「${name}」已經在名單上了`);
+      sus.push({ id:'s' + (++seq), eventId:id, name, ig:normIg(p.ig), by:String(p.by || '').trim(), token:'ADMIN-x', t:Date.now() + seq }); return shape(e, true, true); },
+    adminEditPerson(pwd, sid, p){ auth(pwd); const s = sus.find(x => x.id === sid && !x.cancelledAt); if (!s) throw new Error('找不到這筆報名');
+      const name = String(p.name || '').trim(); if (!name) throw new Error('請填名稱');
+      Object.assign(s, { name, ig:normIg(p.ig), by:String(p.by || '').trim() }); return shape(find(s.eventId), true, true); },
+    setPaid(pwd, sid, paid){ auth(pwd); const s = sus.find(x => x.id === sid && !x.cancelledAt); s.paid = !!paid; return shape(find(s.eventId), true, true); }
+  };
+  return (fn, args) => new Promise((res, rej) => setTimeout(() => {
+    try { res(JSON.parse(JSON.stringify(fns[fn](...args)))); } catch(e) { rej(e); }
+  }, 150));
+}
+const $ = s => document.querySelector(s);
+const view = $('#view');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- storage (保護：iframe 可能禁止) ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const sess = {
+  get(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } },
+  set(k, v){ try{ v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); }catch(e){} }
+};
+let adminPwd = sess.get('bm_admin');
+let myCodes = store.get('bm_codes', {});         // signupId -> 取消碼
+let profile = store.get('bm_profile', {name:'', ig:''});
+const state = { view:'list', eventId:null, event:null, timer:null };
+const isAdmin = () => !!adminPwd;
+
+/* ---------- server call ---------- */
+async function api(fn, ...args){
+  if (DEMO) return demoApi(fn, args);
+  let r, j;
+  try {
+    r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) });
+  } catch(e) { throw new Error('連線失敗，請檢查網路後再試一次'); }
+  try { j = await r.json(); } catch(e) { throw new Error('伺服器暫時沒有回應，請稍後再試'); }
+  if (!j || !j.ok) throw new Error(String((j && j.error) || '發生錯誤').replace(/^(Exception|Error):\s*/, ''));
+  return j.data;
+}
+function adminFail(e){
+  if (/管理者密碼錯誤/.test(e.message)) { adminPwd = null; sess.set('bm_admin', null); }
+}
+
+/* ---------- ui helpers ---------- */
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+function modal(html, buttons){
+  return new Promise(res => {
+    const m = $('#modal');
+    m.querySelector('.modal-body').innerHTML = html;
+    const act = m.querySelector('.modal-actions'); act.innerHTML = '';
+    buttons.forEach(b => {
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'btn ' + (b.cls || 'ghost'); el.textContent = b.label;
+      el.onclick = () => { m.classList.add('hidden'); res(b.value); };
+      act.appendChild(el);
+    });
+    m.classList.remove('hidden');
+  });
+}
+const confirmBox = (msg, ok = '確定', cls = 'danger') => modal(`<p>${esc(msg)}</p>`, [{label:'返回', value:false}, {label:ok, value:true, cls}]);
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); toast('已複製'); return; } catch(e) {}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch(e) {}
+  ta.remove();
+  if (ok) { toast('已複製'); return; }
+  await modal(`<p>請長按下方文字全選後複製：</p><textarea readonly>${esc(text)}</textarea>`, [{label:'關閉', value:true, cls:'primary'}]);
+}
+async function busy(btn, fn){
+  const label = btn.textContent; btn.disabled = true; btn.textContent = '處理中…';
+  try { return await fn(); } finally { btn.disabled = false; btn.textContent = label; }
+}
+const loadingHtml = () => `<div class="loading"><div class="spinner"></div>載入中…</div>`;
+const errHtml = m => `<div class="err">${esc(m)}</div>`;
+
+/* ---------- date helpers ---------- */
+const WD = '日一二三四五六';
+function parts(d){ const [y,m,dd] = String(d).split('-').map(Number); return {y, m, d:dd, w: WD[new Date(y, m-1, dd).getDay()]}; }
+function fmtDate(d){ if(!d) return ''; const p = parts(d); return `${p.m}/${p.d}（${p.w}）`; }
+function fmtDT(s){ if(!s) return ''; const [d, t] = s.split('T'); return `${fmtDate(d)} ${t || ''}`.trim(); }
+function timeRange(ev){ return ev.start + (ev.end ? '–' + ev.end : ''); }
+function addDays(d, n){
+  const p = parts(d); const x = new Date(p.y, p.m - 1, p.d + n);
+  return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+}
+function fmtTs(ms){
+  if (!ms) return '';
+  try {
+    const p = {}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Taipei', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23', weekday:'short'})
+      .formatToParts(new Date(ms)).forEach(x => p[x.type] = x.value);
+    const w = WD[['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday)];
+    return `${p.month}/${p.day}（${w}）${p.hour}:${p.minute}`;
+  } catch(e) { return new Date(ms).toLocaleString(); }
+}
+function netsText(ev){ return ev.court ? (/^\d+$/.test(ev.court) ? `${ev.court} 面網` : ev.court) : ''; }
+function normTime(v){
+  const s = String(v || '').replace(/[^0-9]/g, '');
+  if (!s || s.length > 4) return '';
+  let h, m;
+  if (s.length <= 2) { h = +s; m = 0; } else { h = +s.slice(0, s.length - 2); m = +s.slice(-2); }
+  if (h > 23 || m > 59) return '';
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+function venueText(ev){ return ev.venue + (ev.court ? '・' + netsText(ev) : ''); }
+function mapHref(ev){
+  const H = 'https:\/\/';
+  const u = String(ev.mapUrl || '');
+  return u.indexOf(H) === 0 ? u : H + 'www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ev.venue || '');
+}
+function shareUrl(id){ return BOOT.appUrl + '?e=' + encodeURIComponent(id); }
+
+/* ---------- status ---------- */
+function statusOf(ev){
+  const max = ev.cap + ev.waitlist;
+  if (ev.status === 'closed') return {label:'已關閉報名', cls:'off'};
+  if (ev.started) return {label:'已開打', cls:'off'};
+  if (ev.deadlinePassed) return {label:'報名已截止', cls:'off'};
+  if (ev.total >= max) return {label:'已額滿', cls:'off'};
+  if (ev.mainCount >= ev.cap) return {label:`正取已滿・備取剩 ${max - ev.total}`, cls:'wait'};
+  return {label:`報名中・剩 ${ev.cap - ev.mainCount} 位`, cls:''};
+}
+function meterHtml(ev){
+  const max = Math.max(1, ev.cap + ev.waitlist);
+  return `<div class="meter">
+    <div class="meter-row"><span>正取 ${ev.mainCount}/${ev.cap}</span>${ev.waitlist ? `<span>備取 ${ev.waitCount}/${ev.waitlist}</span>` : ''}</div>
+    <div class="bar"><i class="m" style="width:${ev.mainCount / max * 100}%"></i><i class="w" style="width:${ev.waitCount / max * 100}%"></i><i style="flex:1"></i></div>
+  </div>`;
+}
+const iSigned = ev => (ev.ids || (ev.people || []).map(p => p.id)).some(id => myCodes[id]);
+
+/* ================= 列表 ================= */
+async function renderList(){
+  view.innerHTML = loadingHtml();
+  try {
+    const evs = await api('getEvents');
+    if (state.view !== 'list') return;
+    if (!evs.length) {
+      view.innerHTML = `<div class="panel closed-box">目前沒有開放中的場次<br><span style="font-size:13px">管理者開團後會出現在這裡</span></div>`;
+      return;
+    }
+    view.innerHTML = `<h1 class="page-title">近期場次</h1><div class="cards">${evs.map(ev => {
+      const p = parts(ev.date), st = statusOf(ev);
+      return `<button class="card" type="button" data-ev="${esc(ev.id)}">
+        <div class="datebox"><b>${p.m}/${p.d}</b><span>週${p.w}</span></div>
+        <div class="card-body">
+          <div class="card-title">${esc(ev.venue)}</div>
+          <div class="card-sub">${esc(timeRange(ev))}${ev.court ? '・' + esc(netsText(ev)) : ''}${ev.fee ? '・$' + esc(ev.fee) : ''}</div>
+          <div class="chips"><span class="chip ${st.cls}">${esc(st.label)}</span>${iSigned(ev) ? '<span class="chip me">你已報名</span>' : ''}</div>
+          ${meterHtml(ev)}
+        </div></button>`;
+    }).join('')}</div>`;
+    view.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => go('event', b.dataset.ev));
+  } catch(e) { view.innerHTML = errHtml(e.message); }
+}
+
+/* ================= 場次頁 ================= */
+async function renderEvent(id){
+  view.innerHTML = loadingHtml();
+  try {
+    const ev = await api('getEvent', id, adminPwd || '');
+    if (state.view !== 'event' || state.eventId !== id) return;
+    drawEvent(ev);
+    state.timer = setInterval(refreshEvent, 30000);
+  } catch(e) {
+    view.innerHTML = `<button class="back" type="button" id="backBtn">← 所有場次</button>` + errHtml(e.message);
+    $('#backBtn').onclick = () => go('list');
+  }
+}
+async function refreshEvent(){
+  if (document.hidden || state.view !== 'event') return;
+  try {
+    const ev = await api('getEvent', state.eventId, adminPwd || '');
+    if (state.view === 'event' && ev.id === state.eventId) updateEvent(ev);
+  } catch(e) {}
+}
+
+function drawEvent(ev){
+  state.event = ev;
+  view.innerHTML = `
+    <button class="back" type="button" id="backBtn">← 所有場次</button>
+    <section class="panel hero">
+      <div class="hero-date">${parts(ev.date).m}/${parts(ev.date).d}<small>（${parts(ev.date).w}）</small></div>
+      <div class="hero-time">${esc(timeRange(ev))}</div>
+      <ul class="facts">
+        <li><b>地點</b><span>${esc(ev.venue)} <a class="map-link" href="${esc(mapHref(ev))}" target="_blank" rel="noopener">📍 地圖</a></span></li>
+        ${ev.court ? `<li><b>網面</b><span>${esc(netsText(ev))}</span></li>` : ''}
+        ${ev.fee ? `<li><b>費用</b><span>每人 $${esc(ev.fee)}</span></li>` : ''}
+        <li><b>名額</b><span>正取 ${ev.cap} 位${ev.waitlist ? `・備取 ${ev.waitlist} 位<small class="extra-note">若備取人數夠多，會增開場地</small>` : ''}</span></li>
+        ${ev.deadline ? `<li><b>截止</b><span>${esc(fmtDT(ev.deadline))}</span></li>` : ''}
+      </ul>
+      ${ev.note ? `<p class="note">${esc(ev.note)}</p>` : ''}
+      <div class="status" id="evStatus"></div>
+    </section>
+    <div id="successBox"></div>
+    <section id="formWrap"></section>
+    <section class="panel" id="adminAdd" style="display:none"></section>
+    <section class="panel" id="lists"></section>
+    <div class="actions-row">
+      <button class="btn ghost" type="button" id="copyList">複製名單</button>
+      <button class="btn ghost" type="button" id="copyLink">複製報名連結</button>
+      <button class="btn ghost" type="button" id="copyListIg" style="display:none;grid-column:span 2">複製名單（含 IG，管理者用）</button>
+    </div>`;
+  $('#backBtn').onclick = () => go('list');
+  $('#copyList').onclick = () => copyText(rosterText(state.event, false));
+  $('#copyListIg').onclick = () => copyText(rosterText(state.event, true));
+  if (isAdmin()) $('#copyListIg').style.display = '';
+  $('#copyLink').onclick = () => copyText(shareUrl(ev.id));
+  $('#lists').addEventListener('click', onListClick);
+  if (isAdmin()) drawAdminAdd();
+  updateEvent(ev);
+}
+
+function updateEvent(ev){
+  state.event = ev;
+  const st = statusOf(ev);
+  $('#evStatus').innerHTML = `<div class="status-line"><span class="chip ${st.cls}">${esc(st.label)}</span></div>${meterHtml(ev)}`;
+  const canJoin = ev.open && ev.total < ev.cap + ev.waitlist;
+  const wrap = $('#formWrap');
+  if (canJoin) {
+    if (wrap.dataset.mode !== 'form') { wrap.innerHTML = formHtml(); wrap.dataset.mode = 'form'; bindForm(); }
+    updateSubmitLabel();
+  } else if (wrap.dataset.mode !== 'closed') {
+    wrap.dataset.mode = 'closed';
+    wrap.innerHTML = `<div class="panel closed-box">${esc(statusOf(ev).label)}，目前無法報名</div>`;
+  }
+  $('#lists').innerHTML = listsHtml(ev);
+}
+
+/* ---------- 報名表單 ---------- */
+function formHtml(){
+  return `<form class="panel" id="sf" novalidate>
+    <h2>我要報名</h2>
+    <label class="field"><span>名稱（必填，大家怎麼叫你）</span><input name="name" maxlength="20" autocomplete="nickname" placeholder="例如：小明" value="${esc(profile.name)}"></label>
+    <label class="field"><span>IG 帳號（必填）</span><div class="ig-input"><i>@</i><input name="ig" maxlength="80" placeholder="your.ig" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(profile.ig)}"></div><div class="hint" style="margin-top:5px">IG 只有管理者看得到，確認身分用；名單只會顯示名稱</div></label>
+    <label class="check"><input type="checkbox" name="self" checked> 我自己也要打（只幫朋友報名就取消勾選）</label>
+    <div id="friendsBox"></div>
+    <button type="button" class="btn ghost sm" id="addFriend">＋ 帶朋友（最多 2 位）</button>
+    <div style="height:14px"></div>
+    <button class="btn primary block" id="submitBtn" type="submit">送出報名</button>
+    <p class="hint">依報名先後排序。正取滿了會自動排進備取；有人取消時，備取會依序自動遞補，管理者看到會通知。</p>
+    <div id="formErr"></div>
+  </form>`;
+}
+function friendCount(){ return document.querySelectorAll('#friendsBox .friend').length; }
+function addFriendRow(){
+  const box = $('#friendsBox');
+  if (friendCount() >= 2) { toast('每人最多帶 2 位朋友'); return; }
+  if (!friendCount()) box.insertAdjacentHTML('beforeend', `<div class="friends-title">我的朋友（朋友的 IG 可不填，最多 2 位）</div>`);
+  box.insertAdjacentHTML('beforeend', `<div class="friend">
+    <input class="input" data-f="name" maxlength="20" placeholder="朋友名稱">
+    <div class="ig-input"><i>@</i><input data-f="ig" maxlength="80" placeholder="IG" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+    <button type="button" class="x" aria-label="移除">×</button></div>`);
+  const row = box.lastElementChild;
+  row.querySelector('.x').onclick = () => { row.remove(); if (!friendCount()) box.innerHTML = ''; updateSubmitLabel(); };
+  row.querySelector('[data-f=name]').focus();
+  updateSubmitLabel();
+}
+function bindForm(){
+  const f = $('#sf');
+  $('#addFriend').onclick = addFriendRow;
+  f.self.onchange = updateSubmitLabel;
+  f.onsubmit = onSubmit;
+}
+function headCount(){
+  const f = $('#sf'); if (!f) return 0;
+  const friends = [...document.querySelectorAll('#friendsBox [data-f=name]')].filter(i => i.value.trim()).length;
+  return (f.self.checked ? 1 : 0) + friends;
+}
+function updateSubmitLabel(){
+  const ev = state.event, btn = $('#submitBtn'); if (!btn || !ev) return;
+  const n = Math.max(1, headCount());
+  const mainLeft = Math.max(0, ev.cap - ev.mainCount);
+  let label = n > 1 ? `送出報名（${n} 位）` : '送出報名';
+  if (mainLeft === 0) label = n > 1 ? `報名備取（${n} 位）` : '報名備取';
+  else if (n > mainLeft) label += '・部分會排備取';
+  btn.textContent = label;
+}
+async function onSubmit(e){
+  e.preventDefault();
+  const f = $('#sf'), err = $('#formErr'); err.innerHTML = '';
+  const friends = [...document.querySelectorAll('#friendsBox .friend')].map(r => ({
+    name: r.querySelector('[data-f=name]').value, ig: r.querySelector('[data-f=ig]').value
+  })).filter(x => x.name.trim());
+  const payload = { name: f.name.value, ig: f.ig.value, self: f.self.checked, friends };
+  if (!payload.name.trim()) { err.innerHTML = errHtml('請填寫名稱'); return; }
+  if (!payload.ig.trim()) { err.innerHTML = errHtml('請填寫 IG 帳號'); return; }
+  if (!payload.self && !friends.length) { err.innerHTML = errHtml('沒勾「我自己也要打」的話，請至少填一位朋友'); return; }
+  const btn = $('#submitBtn');
+  try {
+    const r = await busy(btn, () => api('signup', state.eventId, payload));
+    r.created.forEach(c => myCodes[c.id] = r.code);
+    store.set('bm_codes', myCodes);
+    profile = { name: payload.name.trim(), ig: payload.ig.trim().replace(/^@+/, '') };
+    store.set('bm_profile', profile);
+    $('#friendsBox').innerHTML = '';
+    const lines = r.created.map(c => {
+      const p = r.event.people.find(x => x.id === c.id);
+      const pos = p ? r.event.people.filter(x => x.role === p.role).indexOf(p) + 1 : '';
+      const role = !p ? '' : p.role === 'main' ? `正取第 ${pos} 位` : p.role === 'wait' ? `備取第 ${pos} 位` : '名額外';
+      return `<li>${esc(c.name)}：<b>${role}</b></li>`;
+    }).join('');
+    $('#successBox').innerHTML = `<div class="success">
+      <div style="font-weight:900;font-size:17px">報名成功！</div>
+      <ul style="margin:6px 0 10px;padding-left:20px">${lines}</ul>
+      <div style="font-size:14px">你的取消碼：<br><span class="code">${esc(r.code)}</span></div>
+      <div class="hint">這支手機會記住你的報名，可以直接按「取消」。換手機時再用取消碼找回。</div>
+    </div>`;
+    updateEvent(r.event);
+    $('#successBox').scrollIntoView({behavior:'smooth', block:'start'});
+  } catch(ex) { err.innerHTML = errHtml(ex.message); }
+}
+
+/* ---------- 名單 ---------- */
+function personRow(ev, p, i){
+  const mine = !!myCodes[p.id];
+  const ig = !isAdmin() ? '' : (p.ig ? `<a href="https://www.instagram.com/${encodeURIComponent(p.ig)}/" target="_blank" rel="noopener">@${esc(p.ig)}</a>` : '<span>未填 IG</span>');
+  const friendOf = p.by ? `<span class="friend-of">${esc(p.by)} 的朋友</span>` : '';
+  const subParts = [ig, friendOf].filter(Boolean).join('・');
+  let actions = '';
+  if (isAdmin()) {
+    actions += `<button class="btn xs ghost" data-edit="${esc(p.id)}">編輯</button>`;
+    actions += `<button class="btn xs ghost" data-remove="${esc(p.id)}">取消報名</button>`;
+  } else if (mine && !ev.started) {
+    actions += `<button class="btn xs ghost" data-cancel="${esc(p.id)}">取消</button>`;
+  }
+  return `<li class="${mine ? 'mine' : ''}"><span class="num">${i + 1}</span>
+    <div class="who"><div class="nm">${esc(p.name)}${p.host ? '<em class="host">主揪</em>' : ''}${mine ? '<em class="me">我</em>' : ''}</div>
+    ${subParts ? `<div class="sub">${subParts}</div>` : ''}
+    ${isAdmin() && p.signedAt ? `<div class="ts">報名 ${esc(fmtTs(p.signedAt))}</div>` : ''}</div>
+    <div class="row-actions">${actions}</div></li>`;
+}
+function block(ev, title, cls, arr, limit, emptyText){
+  return `<div class="list-head"><h3>${title}</h3><span>${arr.length}${limit != null ? ' / ' + limit : ''}</span></div>` +
+    (arr.length ? `<ol class="people ${cls}">${arr.map((p, i) => personRow(ev, p, i)).join('')}</ol>` : `<div class="empty">${emptyText}</div>`);
+}
+function listsHtml(ev){
+  const main = ev.people.filter(p => p.role === 'main');
+  const wait = ev.people.filter(p => p.role === 'wait');
+  const over = ev.people.filter(p => p.role === 'over');
+  let h = '';
+  if (isAdmin()) {
+    h += `<div class="admin-sum">管理者模式：看得到 IG、報名時間和取消紀錄（一般人看不到）</div>`;
+  }
+  h += block(ev, '正取', 'main-list', main, ev.cap, '還沒有人報名，搶頭香！');
+  if (ev.waitlist || wait.length) h += block(ev, '備取', 'wait-list', wait, ev.waitlist, '目前沒有備取');
+  if (over.length) h += block(ev, '名額外（管理者調降人數後超出）', 'over-list', over, null, '');
+  if (isAdmin()) h += cancelLogHtml(ev);
+  if (!isAdmin()) h += `<div style="font-size:13px" class="muted">換了手機？<button class="link" type="button" data-claim="1">用取消碼找回我的報名</button></div>`;
+  return h;
+}
+function cancelLogHtml(ev){
+  const log = ev.cancelled || [];
+  const roleName = {main:'正取', wait:'備取', over:'名額外'};
+  const head = `<div class="list-head"><h3>取消紀錄</h3><span>${log.length} 筆</span></div>`;
+  if (!log.length) return head + `<div class="empty">目前沒有人取消</div>`;
+  return head + `<ol class="people cancel-log">${log.map(c => `<li>
+    <div class="who">
+      <div class="nm">${esc(c.name)}
+        ${c.role ? `<em class="role-${esc(c.role)}">原${roleName[c.role] || ''}</em>` : ''}
+        <em class="${c.cancelBy === 'admin' ? 'by-admin' : 'by-self'}">${c.cancelBy === 'admin' ? '管理者取消' : '本人取消'}</em>
+      </div>
+      <div class="sub">${c.ig ? '@' + esc(c.ig) : '未填 IG'}${c.by ? `・${esc(c.by)} 的朋友` : ''}</div>
+      <div class="ts"><b>取消 ${esc(fmtTs(c.cancelledAt))}</b>・報名 ${esc(fmtTs(c.signedAt))}</div>
+      ${c.promoted.length ? `<div class="promo">→ ${c.promoted.map(esc).join('、')} 由備取遞補為正取</div>` : ''}
+    </div></li>`).join('')}</ol>`;
+}
+function drawAdminAdd(){
+  const box = $('#adminAdd'); if (!box) return;
+  box.style.display = '';
+  box.innerHTML = `<h2>新增人員到名單</h2>
+    <div class="add-head"><span>名稱</span><span>IG（選填）</span><span>誰的朋友</span><span></span></div>
+    <div id="addRows"></div>
+    <button class="btn ghost sm" type="button" id="addRowBtn">＋ 新增欄位</button>
+    <div style="height:12px"></div>
+    <button class="btn primary block" type="button" id="addBtn">加入名單</button>
+    <p class="hint">可以先多填幾列，再一次按「加入名單」。會依填寫順序排在目前名單最後面；不受截止時間限制，超過名額會列在「名額外」。</p>
+    <div id="addErr"></div>`;
+  const rows = $('#addRows');
+  const syncAddBtn = () => {
+    const n = [...rows.querySelectorAll('[data-k=name]')].filter(i => i.value.trim()).length;
+    $('#addBtn').textContent = n > 1 ? `加入名單（${n} 位）` : '加入名單';
+    rows.querySelectorAll('.add-x').forEach(x => x.style.visibility = rows.children.length > 1 ? '' : 'hidden');
+  };
+  const addRow = focus => {
+    rows.insertAdjacentHTML('beforeend', `<div class="add-row">
+      <input class="input" data-k="name" maxlength="20" placeholder="必填">
+      <input class="input" data-k="ig" maxlength="80" placeholder="IG" autocapitalize="off">
+      <input class="input" data-k="by" maxlength="20" placeholder="誰的朋友">
+      <button type="button" class="x add-x" aria-label="移除">×</button></div>`);
+    const row = rows.lastElementChild;
+    row.querySelector('.add-x').onclick = () => { if (rows.children.length > 1) row.remove(); syncAddBtn(); };
+    row.querySelector('[data-k=name]').oninput = syncAddBtn;
+    row.querySelector('[data-k=by]').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addRow(true); } };
+    if (focus) row.querySelector('[data-k=name]').focus();
+    syncAddBtn();
+  };
+  addRow(false);
+  $('#addRowBtn').onclick = () => addRow(true);
+  $('#addBtn').onclick = async () => {
+    $('#addErr').innerHTML = '';
+    const list = [...rows.children].map(r => ({
+      name: r.querySelector('[data-k=name]').value, ig: r.querySelector('[data-k=ig]').value, by: r.querySelector('[data-k=by]').value
+    })).filter(x => x.name.trim() || x.ig.trim() || x.by.trim());
+    if (!list.length) { toast('請至少填一位的名稱'); return; }
+    try {
+      updateEvent(await busy($('#addBtn'), () => api('adminAddPeople', adminPwd, state.eventId, list)));
+      rows.innerHTML = ''; addRow(false);
+      toast(`已加入 ${list.length} 位`);
+    } catch(ex) { adminFail(ex); $('#addErr').innerHTML = errHtml(ex.message); }
+  };
+}
+async function onListClick(e){
+  const b = e.target.closest('button'); if (!b) return;
+  const ev = state.event;
+  if (b.dataset.cancel) {
+    const p = ev.people.find(x => x.id === b.dataset.cancel);
+    if (!await confirmBox(`確定取消「${p ? p.name : ''}」的報名？`, '取消報名')) return;
+    try {
+      const nev = await busy(b, () => api('cancel', b.dataset.cancel, myCodes[b.dataset.cancel] || '', ''));
+      delete myCodes[b.dataset.cancel]; store.set('bm_codes', myCodes);
+      $('#successBox').innerHTML = '';
+      updateEvent(nev); toast('已取消報名');
+    } catch(ex) { toast(ex.message); }
+  } else if (b.dataset.edit) {
+    const p = ev.people.find(x => x.id === b.dataset.edit); if (!p) return;
+    const ok = await modal(`<p><b>編輯名單</b></p>
+      <label class="field"><span>名稱</span><input class="input" id="edName" maxlength="20" value="${esc(p.name)}"></label>
+      <label class="field"><span>IG（選填）</span><input class="input" id="edIg" maxlength="80" value="${esc(p.ig || '')}" autocapitalize="off"></label>
+      <label class="field"><span>誰的朋友（選填）</span><input class="input" id="edBy" maxlength="20" value="${esc(p.by || '')}"></label>`,
+      [{label:'返回', value:false}, {label:'儲存', value:true, cls:'primary'}]);
+    if (!ok) return;
+    const data = { name: $('#edName').value, ig: $('#edIg').value, by: $('#edBy').value };
+    try { updateEvent(await busy(b, () => api('adminEditPerson', adminPwd, p.id, data))); toast('已更新'); }
+    catch(ex) { adminFail(ex); toast(ex.message); }
+  } else if (b.dataset.remove) {
+    const p = ev.people.find(x => x.id === b.dataset.remove);
+    if (!await confirmBox(`幫「${p ? p.name : ''}」取消報名？`, '取消報名')) return;
+    try { updateEvent(await busy(b, () => api('cancel', b.dataset.remove, '', adminPwd))); toast('已取消報名'); }
+    catch(ex) { adminFail(ex); toast(ex.message); }
+  } else if (b.dataset.claim) {
+    const code = await modal(`<p>輸入報名時拿到的 6 位數取消碼：</p><input class="input" id="claimInput" inputmode="numeric" maxlength="6" style="margin-top:8px">`,
+      [{label:'返回', value:null}, {label:'找回', value:'go', cls:'primary'}]);
+    if (!code) return;
+    const v = ($('#claimInput') || {}).value || '';
+    try {
+      const ids = await api('claimByCode', state.eventId, v.trim());
+      ids.forEach(id => myCodes[id] = v.trim()); store.set('bm_codes', myCodes);
+      updateEvent(state.event); toast(`找回 ${ids.length} 筆報名`);
+    } catch(ex) { toast(ex.message); }
+  }
+}
+function rosterText(ev, withIg){
+  const main = ev.people.filter(p => p.role === 'main');
+  const wait = ev.people.filter(p => p.role === 'wait');
+  const line = (p, i) => `${i + 1}. ${p.name}${withIg && p.ig ? ' @' + p.ig : ''}${p.by ? `（${p.by} 的朋友）` : ''}`;
+  let t = `🏸 ${fmtDate(ev.date)} ${timeRange(ev)}\n📍 ${venueText(ev)}\n🗺️ ${mapHref(ev)}\n`;
+  if (ev.fee) t += `💰 每人 $${ev.fee}\n`;
+  t += `\n✅ 正取（${main.length}/${ev.cap}）\n` + (main.length ? main.map(line).join('\n') : '（尚無）');
+  if (ev.waitlist) t += `\n\n⏳ 備取（${wait.length}/${ev.waitlist}）\n` + (wait.length ? wait.map(line).join('\n') : '（尚無）');
+  if (ev.open && ev.total < ev.cap + ev.waitlist) t += `\n\n報名：${shareUrl(ev.id)}`;
+  return t;
+}
+
+/* ================= 管理者後台 ================= */
+function renderAdmin(){
+  if (!adminPwd) {
+    view.innerHTML = `<button class="back" type="button" id="backBtn">← 所有場次</button>
+      <form class="panel" id="loginF"><h2>管理者登入</h2>
+        <label class="field"><span>管理者密碼</span><input type="password" name="pwd" autocomplete="current-password"></label>
+        <button class="btn primary block" type="submit">登入</button><div id="loginErr"></div></form>`;
+    $('#backBtn').onclick = () => go('list');
+    $('#loginF').onsubmit = async e => {
+      e.preventDefault();
+      const pwd = e.target.pwd.value, btn = e.target.querySelector('button[type=submit]');
+      try { await busy(btn, () => api('adminLogin', pwd)); adminPwd = pwd; sess.set('bm_admin', pwd); syncAdminBtn(); renderAdmin(); }
+      catch(ex) { $('#loginErr').innerHTML = errHtml(ex.message); }
+    };
+    return;
+  }
+  view.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <button class="back" type="button" id="backBtn">← 所有場次</button>
+      <button class="btn ghost sm" type="button" id="logoutBtn">登出管理者</button>
+    </div>
+    <form class="panel" id="ef" novalidate>
+      <h2 id="efTitle">開新場次</h2>
+      <p class="hint" id="efHint" style="margin:-6px 0 14px">要修改已經開的場次，請按下方「所有場次」裡的「編輯」。</p>
+      <input type="hidden" name="id">
+      <label class="field"><span>日期</span><input type="date" name="date" min="2020-01-01" max="2099-12-31"></label>
+      <div class="grid2">
+        <label class="field"><span>開始（24 小時制）</span><input name="start" inputmode="numeric" maxlength="5" placeholder="例如 1900" autocomplete="off"></label>
+        <label class="field"><span>結束（24 小時制）</span><input name="end" inputmode="numeric" maxlength="5" placeholder="例如 2100" autocomplete="off"></label>
+      </div>
+      <label class="field"><span>地點</span><input name="venue" maxlength="60" placeholder="例如：大安運動中心"></label>
+      <label class="field"><span>Google 地圖連結（選填）</span><input name="mapUrl" maxlength="500" inputmode="url" placeholder="在 Google 地圖按「分享」複製連結貼上"><span class="hint" style="display:block;margin-top:5px;font-weight:400">沒填的話，會自動用地點名稱搜尋 Google 地圖。</span></label>
+      <label class="field"><span>網面數（選填，大家看得到）</span><input type="number" name="court" min="1" max="50" inputmode="numeric" placeholder="例如：2"></label>
+      <div class="grid3">
+        <label class="field"><span>正取上限</span><input type="number" name="cap" min="1" max="200" inputmode="numeric" placeholder="例如：12"></label>
+        <label class="field"><span>備取人數</span><input type="number" name="waitlist" min="0" max="100" inputmode="numeric" placeholder="不填＝不開備取"></label>
+        <label class="field"><span>每人費用</span><input type="number" name="fee" min="0" inputmode="numeric" placeholder="200"></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>報名截止日（選填）</span><input type="date" name="dlDate" min="2020-01-01" max="2099-12-31"></label>
+        <label class="field"><span>截止時間（24 小時制）</span><input name="dlTime" inputmode="numeric" maxlength="5" placeholder="例如 1800" autocomplete="off"></label>
+      </div>
+      <p class="hint" style="margin:-6px 0 12px">截止日不填，就開放報名到開打前。只填日期沒填時間，會在當天 23:59 截止。</p>
+      <label class="field"><span>備註（選填）</span><textarea name="note" maxlength="500" placeholder="用球、程度、付款方式、取消規則…"></textarea></label>
+      <div id="hostBox">
+        <label class="check"><input type="checkbox" name="hostJoin" checked> 我也要打（建立後自動排在正取第 1 位）</label>
+        <div class="grid2" id="hostFields">
+          <label class="field"><span>我的名稱</span><input name="hostName" maxlength="20" placeholder="名單上顯示的名稱"></label>
+          <label class="field"><span>我的 IG（選填）</span><div class="ig-input"><i>@</i><input name="hostIg" maxlength="80" autocapitalize="off" autocomplete="off" spellcheck="false"></div></label>
+        </div>
+      </div>
+      <div class="grid2">
+        <button class="btn ghost" type="button" id="efReset">清空</button>
+        <button class="btn primary" type="submit" id="efSave">建立場次</button>
+      </div>
+      <div id="efErr"></div>
+    </form>
+    <section class="panel"><h2>所有場次</h2><div id="adminList">${loadingHtml()}</div></section>
+    <form class="panel" id="gnForm" novalidate><h2>團名</h2>
+      <div style="display:flex;gap:8px"><input class="input" name="gn" maxlength="30" style="flex:1"><button class="btn primary" type="submit" id="gnSave">儲存</button></div>
+      <p class="hint">顯示在網頁最上方，改了之後大家重新整理就會看到。</p></form>`;
+  $('#backBtn').onclick = () => go('list');
+  $('#logoutBtn').onclick = () => { adminPwd = null; sess.set('bm_admin', null); syncAdminBtn(); go('list'); };
+  $('#efReset').onclick = () => fillForm(null);
+  const hp = store.get('bm_host', {name:'', ig:''});
+  $('#ef').hostName.value = hp.name || '';
+  $('#ef').hostIg.value = hp.ig || '';
+  $('#ef').hostJoin.onchange = e => $('#hostFields').style.display = e.target.checked ? '' : 'none';
+  $('#ef').onsubmit = onSaveEvent;
+  $('#gnForm').gn.value = BOOT.groupName;
+  $('#gnForm').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      const name = await busy($('#gnSave'), () => api('setGroupName', adminPwd, e.target.gn.value));
+      setGroupName(name); store.set('bm_group', name); toast('團名已更新');
+    } catch(ex) { adminFail(ex); toast(ex.message); }
+  };
+  fillForm(null);
+  loadAdminList();
+}
+function fillForm(ev, nextWeek){
+  const f = $('#ef'); if (!f) return;
+  const d = ev || {};
+  f.id.value = (ev && !nextWeek) ? ev.id : '';
+  f.date.value = d.date ? (nextWeek ? addDays(d.date, 7) : d.date) : '';
+  f.start.value = d.start || '';
+  f.end.value = d.end || '';
+  [f.start, f.end, f.dlTime].forEach(i => i.onblur = () => { const t = normTime(i.value); if (t) i.value = t; });
+  f.fee.value = d.fee || '';
+  f.venue.value = d.venue || '';
+  f.court.value = /^\d+$/.test(d.court || '') ? d.court : '';
+  f.cap.value = ev ? d.cap : '';
+  f.waitlist.value = ev ? d.waitlist : '';
+  const [dlD, dlT] = String(d.deadline || '').split('T');
+  f.dlDate.value = dlD ? (nextWeek ? addDays(dlD, 7) : dlD) : '';
+  f.dlTime.value = dlD ? (dlT || '') : '';
+  f.note.value = d.note || '';
+  f.mapUrl.value = d.mapUrl || '';
+  const editing = !!f.id.value;
+  $('#hostBox').style.display = editing ? 'none' : '';
+  $('#efTitle').textContent = editing ? '編輯場次' : (nextWeek ? '下週再開（已帶入上次設定）' : '開新場次');
+  $('#efSave').textContent = editing ? '儲存修改' : '建立場次';
+  $('#efHint').textContent = editing ? `正在編輯 ${fmtDate(d.date)} ${d.venue} 這一場，改完按「儲存修改」；按「清空」可回到開新場次。`
+    : '要修改已經開的場次，請按下方「所有場次」裡的「編輯」。';
+  $('#efErr').innerHTML = '';
+  if (ev) f.scrollIntoView({behavior:'smooth', block:'start'});
+}
+async function onSaveEvent(e){
+  e.preventDefault();
+  const f = e.target;
+  const data = {};
+  ['id','date','fee','venue','court','cap','waitlist','note','mapUrl','hostName','hostIg'].forEach(k => data[k] = f[k].value);
+  const errBox = $('#efErr'); errBox.innerHTML = '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)) { errBox.innerHTML = errHtml('請選擇日期（年份是 4 位數）'); return; }
+  data.start = normTime(f.start.value);
+  if (!data.start) { errBox.innerHTML = errHtml('開始時間請輸入 4 位數字，例如 1900 代表晚上 7 點'); return; }
+  data.end = f.end.value.trim() ? normTime(f.end.value) : '';
+  if (f.end.value.trim() && !data.end) { errBox.innerHTML = errHtml('結束時間請輸入 4 位數字，例如 2100'); return; }
+  f.start.value = data.start; if (data.end) f.end.value = data.end;
+  if (f.dlDate.value) {
+    const t = f.dlTime.value.trim() ? normTime(f.dlTime.value) : '23:59';
+    if (!t) { errBox.innerHTML = errHtml('截止時間請輸入 4 位數字，例如 1800'); return; }
+    data.deadline = f.dlDate.value + 'T' + t;
+  } else if (f.dlTime.value.trim()) { errBox.innerHTML = errHtml('有填截止時間的話，也要選截止日'); return; }
+  else data.deadline = '';
+  data.hostJoin = f.hostJoin.checked;
+  if (data.hostJoin) store.set('bm_host', {name: data.hostName.trim(), ig: data.hostIg.trim().replace(/^@+/, '')});
+  const editing = !!data.id;
+  try {
+    const id = await busy($('#efSave'), () => api('saveEvent', adminPwd, data));
+    toast(editing ? '已儲存' : '場次已建立');
+    fillForm(null);
+    await loadAdminList();
+    if (!editing) {
+      const go2 = await modal(`<p><b>場次已建立！</b></p><p class="muted" style="font-size:14px">把報名連結貼到群組給大家：</p><p style="word-break:break-all;font-size:13px">${esc(shareUrl(id))}</p>`,
+        [{label:'關閉', value:''}, {label:'複製連結', value:'copy', cls:'primary'}]);
+      if (go2 === 'copy') copyText(shareUrl(id));
+    }
+  } catch(ex) { adminFail(ex); $('#efErr').innerHTML = errHtml(ex.message); }
+}
+let adminEventsCache = [];
+async function loadAdminList(){
+  const box = $('#adminList'); if (!box) return;
+  try {
+    const evs = await api('adminEvents', adminPwd);
+    adminEventsCache = evs;
+    if (!evs.length) { box.innerHTML = `<div class="muted">還沒有場次，從上面開第一團吧！</div>`; return; }
+    const row = ev => {
+      const st = statusOf(ev);
+      return `<div class="admin-ev">
+        <div class="t">${esc(fmtDate(ev.date))} ${esc(timeRange(ev))}・${esc(ev.venue)}</div>
+        <div class="s">正取 ${ev.mainCount}/${ev.cap}・備取 ${ev.waitCount}/${ev.waitlist}${ev.cancelCount ? `・取消 ${ev.cancelCount}` : ''}・<span class="chip ${st.cls}" style="padding:1px 7px">${esc(st.label)}</span></div>
+        <div class="btns">
+          <button class="btn xs primary" data-a="view" data-id="${esc(ev.id)}">名單</button>
+          <button class="btn xs ghost" data-a="edit" data-id="${esc(ev.id)}">編輯</button>
+          <button class="btn xs ghost" data-a="next" data-id="${esc(ev.id)}">下週再開</button>
+          <button class="btn xs ghost" data-a="link" data-id="${esc(ev.id)}">複製連結</button>
+          ${ev.past ? '' : `<button class="btn xs ghost" data-a="toggle" data-id="${esc(ev.id)}">${ev.status === 'closed' ? '重新開放' : '關閉報名'}</button>`}
+          <button class="btn xs ghost" data-a="del" data-id="${esc(ev.id)}" style="color:var(--red)">刪除</button>
+        </div></div>`;
+    };
+    const up = evs.filter(e => !e.past), past = evs.filter(e => e.past);
+    box.innerHTML = (up.length ? up.map(row).join('') : '<div class="muted">沒有即將到來的場次</div>') +
+      (past.length ? `<div class="section-label">過去的場次</div>` + past.map(row).join('') : '');
+    box.onclick = onAdminAction;
+  } catch(ex) { adminFail(ex); box.innerHTML = errHtml(ex.message); }
+}
+async function onAdminAction(e){
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const ev = adminEventsCache.find(x => x.id === b.dataset.id); if (!ev) return;
+  const a = b.dataset.a;
+  try {
+    if (a === 'view') go('event', ev.id);
+    else if (a === 'edit') fillForm(ev, false);
+    else if (a === 'next') fillForm(ev, true);
+    else if (a === 'link') copyText(shareUrl(ev.id));
+    else if (a === 'toggle') { await busy(b, () => api('setEventStatus', adminPwd, ev.id, ev.status === 'closed' ? 'open' : 'closed')); await loadAdminList(); }
+    else if (a === 'del') {
+      if (!await confirmBox(`刪除 ${fmtDate(ev.date)} ${ev.venue} 這場？報名名單會一起刪掉，無法復原。`, '刪除')) return;
+      await busy(b, () => api('deleteEvent', adminPwd, ev.id)); toast('已刪除'); await loadAdminList();
+    }
+  } catch(ex) { adminFail(ex); toast(ex.message); }
+}
+
+/* ================= router ================= */
+function syncAdminBtn(){ $('#adminBtn').textContent = isAdmin() ? '管理者後台' : '管理者'; }
+function go(v, id){
+  clearInterval(state.timer); state.timer = null;
+  state.view = v; state.eventId = id || null;
+  window.scrollTo(0, 0);
+  if (v === 'list') renderList();
+  else if (v === 'event') renderEvent(id);
+  else renderAdmin();
+}
+function setGroupName(name){
+  BOOT.groupName = name || '';
+  $('#groupName').textContent = BOOT.groupName;
+  if (BOOT.groupName) document.title = BOOT.groupName + '｜報名';
+}
+setGroupName(store.get('bm_group', ''));
+if (DEMO) setGroupName('羽球臨打團');
+else api('getConfig').then(c => { setGroupName(c.groupName); store.set('bm_group', c.groupName); }).catch(() => {});
+if (DEMO) document.querySelector('.app').insertAdjacentHTML('afterbegin',
+  `<div style="margin-top:12px;background:#fdf2dc;color:#7a4a00;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.6">
+    <b>試玩模式</b>：這是預覽，資料不會儲存。管理者密碼：<b>demo</b></div>`);
+$('#homeBtn').onclick = () => go('list');
+$('#adminBtn').onclick = () => go('admin');
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.view === 'event') refreshEvent(); });
+syncAdminBtn();
+go(BOOT.eventId ? 'event' : 'list', BOOT.eventId);
+</script>
+</body>
+</html>
