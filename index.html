@@ -217,12 +217,12 @@ function makeDemoApi(){
   const roles = (e, list) => { const m = {}; list.forEach((s, i) => m[s.id] = i < e.cap ? 'main' : (i < e.cap + e.waitlist ? 'wait' : 'over')); return m; };
   function shape(e, admin, withPeople){
     const list = activeOf(e.id);
-    const people = list.map((s, i) => Object.assign({ id:s.id, name:s.name, by:s.by, host: String(s.token).indexOf('HOST-') === 0, meal: !!s.meal,
-      role: i < e.cap ? 'main' : (i < e.cap + e.waitlist ? 'wait' : 'over') }, admin ? { ig:s.ig, paid:s.paid, signedAt:s.t } : {}));
+    const people = list.map((s, i) => Object.assign({ id:s.id, name:s.name, by:s.by, host: String(s.token).indexOf('HOST-') === 0,
+      role: i < e.cap ? 'main' : (i < e.cap + e.waitlist ? 'wait' : 'over') }, admin ? { ig:s.ig, meal: !!s.meal, paid:s.paid, signedAt:s.t } : {}));
     const cx = sus.filter(s => s.eventId === e.id && s.cancelledAt);
     const o = Object.assign({}, e, { open:isOpen(e), started:started(e), deadlinePassed:dlPassed(e), total:people.length,
       mainCount:Math.min(people.length, e.cap), waitCount:Math.max(0, Math.min(people.length - e.cap, e.waitlist)),
-      ids:people.map(p => p.id), past:e.date < today(), mealCount: people.filter(p => p.meal && p.role === 'main').length });
+      ids:people.map(p => p.id), past:e.date < today() });
     if (withPeople) o.people = people;
     if (admin) {
       o.cancelCount = cx.length;
@@ -242,8 +242,8 @@ function makeDemoApi(){
       const name = String(p.name || '').trim(), ig = normIg(p.ig);
       if (!name) throw new Error('請填寫名稱'); if (!ig) throw new Error('請填寫 IG 帳號');
       if (!/^[a-z0-9._]{1,30}$/.test(ig)) throw new Error('IG 帳號格式不正確（只能有英文、數字、底線和點）');
-      const people = p.self !== false ? [{ name, ig, by:'', meal: !!p.meal }] : [];
-      (p.friends || []).forEach(f => { const n = String(f.name || '').trim(); if (n) people.push({ name:n, ig:normIg(f.ig), by:name, byIg:ig, meal: !!f.meal }); });
+      const people = p.self !== false ? [{ name, ig, by:'' }] : [];
+      (p.friends || []).forEach(f => { const n = String(f.name || '').trim(); if (n) people.push({ name:n, ig:normIg(f.ig), by:name, byIg:ig }); });
       const ex = activeOf(id);
       const nf = people.filter(x => x.by).length;
       if (nf) {
@@ -258,7 +258,7 @@ function makeDemoApi(){
       if (left <= 0) throw new Error('這場已額滿（含備取）');
       if (people.length > left) throw new Error(`名額不足，含備取只剩 ${left} 位`);
       const code = String(Math.floor(100000 + Math.random() * 900000));
-      const rows = people.map(x => ({ id:'s' + (++seq), eventId:id, name:x.name, ig:x.ig, by:x.by, byIg:x.byIg || '', meal:x.meal, paid:false, token:code, t:Date.now() + seq }));
+      const rows = people.map(x => ({ id:'s' + (++seq), eventId:id, name:x.name, ig:x.ig, by:x.by, byIg:x.byIg || '', paid:false, token:code, t:Date.now() + seq }));
       sus = sus.concat(rows);
       return { code, created: rows.map(r => ({ id:r.id, name:r.name })), event: shape(e, false, true) };
     },
@@ -311,8 +311,7 @@ function makeDemoApi(){
       return plSort(pls); },
     adminDeletePlayer(pwd, id){ auth(pwd); pls = pls.filter(x => x.id !== id); return plSort(pls); },
     setMeal(sid, code, pwd, meal){ const s = sus.find(x => x.id === sid && !x.cancelledAt); if (!s) throw new Error('找不到這筆報名');
-      if (pwd !== PWD && String(code) !== s.token) throw new Error('只有本人或管理者可以修改');
-      s.meal = !!meal; return shape(find(s.eventId), pwd === PWD, true); },
+      auth(pwd); s.meal = !!meal; return shape(find(s.eventId), true, true); },
     setPaid(pwd, sid, paid){ auth(pwd); const s = sus.find(x => x.id === sid && !x.cancelledAt); s.paid = !!paid; return shape(find(s.eventId), true, true); }
   };
   return (fn, args) => new Promise((res, rej) => setTimeout(() => {
@@ -548,7 +547,6 @@ function formHtml(){
     <label class="field"><span>名稱（必填，大家怎麼叫你）</span><input name="name" maxlength="20" autocomplete="nickname" placeholder="例如：小明" value="${esc(profile.name)}"></label>
     <label class="field"><span>IG 帳號（必填）</span><div class="ig-input"><i>@</i><input name="ig" maxlength="80" placeholder="your.ig" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(profile.ig)}"></div><div class="hint" style="margin-top:5px">IG 只有管理者看得到，確認身分用；名單只會顯示名稱</div></label>
     <label class="check"><input type="checkbox" name="self" checked> 我自己也要打（只幫朋友報名就取消勾選）</label>
-    <label class="check"><input type="checkbox" name="meal"> 🍜 打完要一起吃飯</label>
     <div id="friendsBox"></div>
     <button type="button" class="btn ghost sm" id="addFriend">＋ 帶朋友（最多 2 位）</button>
     <div style="height:14px"></div>
@@ -561,11 +559,10 @@ function friendCount(){ return document.querySelectorAll('#friendsBox .friend').
 function addFriendRow(){
   const box = $('#friendsBox');
   if (friendCount() >= 2) { toast('每人最多帶 2 位朋友'); return; }
-  if (!friendCount()) box.insertAdjacentHTML('beforeend', `<div class="friends-title">我的朋友（朋友的 IG 可不填，最多 2 位；勾 🍜＝打完一起吃飯）</div>`);
+  if (!friendCount()) box.insertAdjacentHTML('beforeend', `<div class="friends-title">我的朋友（朋友的 IG 可不填，最多 2 位）</div>`);
   box.insertAdjacentHTML('beforeend', `<div class="friend">
     <input class="input" data-f="name" maxlength="20" placeholder="朋友名稱">
     <div class="ig-input"><i>@</i><input data-f="ig" maxlength="80" placeholder="IG" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
-    <label class="meal-check"><input type="checkbox" data-f="meal">🍜</label>
     <button type="button" class="x" aria-label="移除">×</button></div>`);
   const row = box.lastElementChild;
   row.querySelector('.x').onclick = () => { row.remove(); if (!friendCount()) box.innerHTML = ''; updateSubmitLabel(); };
@@ -596,9 +593,9 @@ async function onSubmit(e){
   e.preventDefault();
   const f = $('#sf'), err = $('#formErr'); err.innerHTML = '';
   const friends = [...document.querySelectorAll('#friendsBox .friend')].map(r => ({
-    name: r.querySelector('[data-f=name]').value, ig: r.querySelector('[data-f=ig]').value, meal: r.querySelector('[data-f=meal]').checked
+    name: r.querySelector('[data-f=name]').value, ig: r.querySelector('[data-f=ig]').value
   })).filter(x => x.name.trim());
-  const payload = { name: f.name.value, ig: f.ig.value, self: f.self.checked, meal: f.meal.checked, friends };
+  const payload = { name: f.name.value, ig: f.ig.value, self: f.self.checked, friends };
   if (!payload.name.trim()) { err.innerHTML = errHtml('請填寫名稱'); return; }
   if (!payload.ig.trim()) { err.innerHTML = errHtml('請填寫 IG 帳號'); return; }
   if (!payload.self && !friends.length) { err.innerHTML = errHtml('沒勾「我自己也要打」的話，請至少填一位朋友'); return; }
@@ -635,8 +632,7 @@ function personRow(ev, p, i){
   const friendOf = p.by ? `<span class="friend-of">${esc(p.by)} 的朋友</span>` : '';
   const subParts = [ig, friendOf].filter(Boolean).join('・');
   let actions = '';
-  if (isAdmin() || mine) actions += `<button class="meal-btn${p.meal ? ' on' : ''}" type="button" data-meal="${esc(p.id)}" aria-pressed="${p.meal}" title="打完要不要一起吃飯">🍜 ${p.meal ? '要吃' : '吃飯？'}</button>`;
-  else if (p.meal) actions += `<span class="meal-tag" title="打完一起吃飯">🍜</span>`;
+  if (isAdmin()) actions += `<button class="meal-btn${p.meal ? ' on' : ''}" type="button" data-meal="${esc(p.id)}" aria-pressed="${!!p.meal}" title="打完一起吃飯（只有管理者看得到）">🍜${p.meal ? ' 吃' : ''}</button>`;
   if (isAdmin()) {
     actions += `<button class="btn xs ghost" data-edit="${esc(p.id)}">編輯</button>`;
     actions += `<button class="btn xs ghost" data-remove="${esc(p.id)}">取消報名</button>`;
@@ -662,8 +658,10 @@ function listsHtml(ev){
     h += `<div class="admin-sum">管理者模式：看得到 IG、報名時間和取消紀錄（一般人看不到）</div>`;
   }
   h += block(ev, '正取', 'main-list', main, ev.cap, '還沒有人報名，搶頭香！');
-  const mealMain = main.filter(p => p.meal);
-  if (mealMain.length) h += `<div class="muted" style="font-size:13px;margin:-10px 0 16px">🍜 打完一起吃飯：${mealMain.length} 位（${mealMain.map(p => esc(p.name)).join('、')}）</div>`;
+  if (isAdmin()) {
+    const eat = ev.people.filter(p => p.meal);
+    h += `<div class="muted" style="font-size:13px;margin:-10px 0 16px">🍜 打完一起吃飯（只有你看得到）：${eat.length ? `${eat.length} 位（${eat.map(p => esc(p.name)).join('、')}）` : '還沒勾，點名字旁的 🍜 勾選'}</div>`;
+  }
   if (ev.waitlist || wait.length) h += block(ev, '備取', 'wait-list', wait, ev.waitlist, '目前沒有備取');
   if (over.length) h += block(ev, '名額外（管理者調降人數後超出）', 'over-list', over, null, '');
   if (isAdmin()) h += cancelLogHtml(ev);
@@ -737,9 +735,9 @@ async function onListClick(e){
   if (b.dataset.meal) {
     const p = ev.people.find(x => x.id === b.dataset.meal); if (!p) return;
     try {
-      const nev = await busy(b, () => api('setMeal', p.id, myCodes[p.id] || '', isAdmin() ? adminPwd : '', !p.meal));
-      updateEvent(nev); toast(!p.meal ? '🍜 已登記打完一起吃飯' : '已取消吃飯登記');
-    } catch(ex) { toast(ex.message); }
+      const nev = await busy(b, () => api('setMeal', p.id, '', adminPwd, !p.meal));
+      updateEvent(nev); toast(!p.meal ? '🍜 已勾選吃飯' : '已取消吃飯勾選');
+    } catch(ex) { adminFail(ex); toast(ex.message); }
   } else if (b.dataset.cancel) {
     const p = ev.people.find(x => x.id === b.dataset.cancel);
     if (!await confirmBox(`確定取消「${p ? p.name : ''}」的報名？`, '取消報名')) return;
@@ -780,12 +778,10 @@ async function onListClick(e){
 function rosterText(ev, withIg){
   const main = ev.people.filter(p => p.role === 'main');
   const wait = ev.people.filter(p => p.role === 'wait');
-  const line = (p, i) => `${i + 1}. ${p.name}${withIg && p.ig ? ' @' + p.ig : ''}${p.by ? `（${p.by} 的朋友）` : ''}${p.meal ? ' 🍜' : ''}`;
+  const line = (p, i) => `${i + 1}. ${p.name}${withIg && p.ig ? ' @' + p.ig : ''}${p.by ? `（${p.by} 的朋友）` : ''}`;
   let t = `🏸 ${fmtDate(ev.date)} ${timeRange(ev)}\n📍 ${venueText(ev)}\n🗺️ ${mapHref(ev)}\n`;
   if (ev.fee) t += `💰 每人 $${ev.fee}\n`;
   t += `\n✅ 正取（${main.length}/${ev.cap}）\n` + (main.length ? main.map(line).join('\n') : '（尚無）');
-  const mm = main.filter(p => p.meal);
-  if (mm.length) t += `\n\n🍜 打完一起吃飯（${mm.length} 位）：${mm.map(p => p.name).join('、')}`;
   if (ev.waitlist) t += `\n\n⏳ 備取（${wait.length}/${ev.waitlist}）\n` + (wait.length ? wait.map(line).join('\n') : '（尚無）');
   if (ev.open && ev.total < ev.cap + ev.waitlist) t += `\n\n報名：${shareUrl(ev.id)}`;
   return t;
