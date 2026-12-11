@@ -57,6 +57,10 @@
   .chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--green-soft);color:var(--green)}
   .chip.wait{background:var(--amber-soft);color:var(--amber)}
   .chip.off{background:#eceee8;color:var(--muted)}
+  .venue-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-6px 0 14px}
+  .venue-chips .lbl{font-size:12px;color:var(--muted);font-weight:700}
+  .venue-chips button{font:inherit;font-size:13px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:#fff;color:inherit;cursor:pointer}
+  .venue-chips button.on{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:700}
   .chip.me{background:var(--lime);color:#2d3a00}
 
   /* meter */
@@ -92,7 +96,7 @@
   .ig-input input{border:0 !important;padding-left:4px !important;flex:1;min-width:0;outline:none;font-size:16px;padding:11px 12px;background:transparent}
   .check{display:flex;align-items:center;gap:8px;font-size:14px;margin:2px 0 12px;cursor:pointer}
   .check input{width:18px;height:18px;accent-color:var(--green)}
-  .friend{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center}
+  .friend{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;margin-bottom:8px;align-items:center}
   .friend .x{border:0;background:#eef0ea;border-radius:10px;width:38px;height:44px;cursor:pointer;font-size:18px;color:var(--muted)}
   .friends-title{font-size:13px;font-weight:700;margin:4px 0 6px}
   .hint{font-size:12.5px;color:var(--muted);margin:10px 0 0}
@@ -120,7 +124,11 @@
   .nm em.paid{background:var(--green-soft);color:var(--green)}
   .sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sub a{color:var(--green-2);text-decoration:none;font-weight:500}
-  .row-actions{display:flex;gap:6px;flex-shrink:0}
+  .row-actions{display:flex;gap:6px;flex-shrink:0;align-items:center}
+  .meal-btn{font:inherit;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .meal-btn.on{border-color:#e8a33d;background:#fff4e0;color:#a35c00}
+  .meal-tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:#fff4e0;color:#a35c00;white-space:nowrap}
+  .meal-check{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap;color:var(--muted)}
   .nm em.host{background:var(--green);color:#fff}
   .friend-of{color:var(--amber);font-weight:700}
   .map-link{margin-left:6px;color:var(--green-2);font-weight:700;text-decoration:none;white-space:nowrap}
@@ -209,12 +217,12 @@ function makeDemoApi(){
   const roles = (e, list) => { const m = {}; list.forEach((s, i) => m[s.id] = i < e.cap ? 'main' : (i < e.cap + e.waitlist ? 'wait' : 'over')); return m; };
   function shape(e, admin, withPeople){
     const list = activeOf(e.id);
-    const people = list.map((s, i) => Object.assign({ id:s.id, name:s.name, by:s.by, host: String(s.token).indexOf('HOST-') === 0,
+    const people = list.map((s, i) => Object.assign({ id:s.id, name:s.name, by:s.by, host: String(s.token).indexOf('HOST-') === 0, meal: !!s.meal,
       role: i < e.cap ? 'main' : (i < e.cap + e.waitlist ? 'wait' : 'over') }, admin ? { ig:s.ig, paid:s.paid, signedAt:s.t } : {}));
     const cx = sus.filter(s => s.eventId === e.id && s.cancelledAt);
     const o = Object.assign({}, e, { open:isOpen(e), started:started(e), deadlinePassed:dlPassed(e), total:people.length,
       mainCount:Math.min(people.length, e.cap), waitCount:Math.max(0, Math.min(people.length - e.cap, e.waitlist)),
-      ids:people.map(p => p.id), past:e.date < today() });
+      ids:people.map(p => p.id), past:e.date < today(), mealCount: people.filter(p => p.meal && p.role === 'main').length });
     if (withPeople) o.people = people;
     if (admin) {
       o.cancelCount = cx.length;
@@ -223,6 +231,8 @@ function makeDemoApi(){
     }
     return o;
   }
+  let pls = [{ id:'p1', name:'阿華', ig:'ahua.bm', note:'中階・平日晚上' }, { id:'p2', name:'小美', ig:'', note:'' }];
+  const plSort = a => a.slice().sort((x, y) => x.name.localeCompare(y.name, 'zh-Hant'));
   const byDate = (a, b) => (a.date + a.start).localeCompare(b.date + b.start);
   const fns = {
     getEvents: () => evs.filter(e => e.date >= today()).sort(byDate).map(e => shape(e, false, false)),
@@ -232,8 +242,8 @@ function makeDemoApi(){
       const name = String(p.name || '').trim(), ig = normIg(p.ig);
       if (!name) throw new Error('請填寫名稱'); if (!ig) throw new Error('請填寫 IG 帳號');
       if (!/^[a-z0-9._]{1,30}$/.test(ig)) throw new Error('IG 帳號格式不正確（只能有英文、數字、底線和點）');
-      const people = p.self !== false ? [{ name, ig, by:'' }] : [];
-      (p.friends || []).forEach(f => { const n = String(f.name || '').trim(); if (n) people.push({ name:n, ig:normIg(f.ig), by:name, byIg:ig }); });
+      const people = p.self !== false ? [{ name, ig, by:'', meal: !!p.meal }] : [];
+      (p.friends || []).forEach(f => { const n = String(f.name || '').trim(); if (n) people.push({ name:n, ig:normIg(f.ig), by:name, byIg:ig, meal: !!f.meal }); });
       const ex = activeOf(id);
       const nf = people.filter(x => x.by).length;
       if (nf) {
@@ -248,7 +258,7 @@ function makeDemoApi(){
       if (left <= 0) throw new Error('這場已額滿（含備取）');
       if (people.length > left) throw new Error(`名額不足，含備取只剩 ${left} 位`);
       const code = String(Math.floor(100000 + Math.random() * 900000));
-      const rows = people.map(x => ({ id:'s' + (++seq), eventId:id, name:x.name, ig:x.ig, by:x.by, byIg:x.byIg || '', paid:false, token:code, t:Date.now() + seq }));
+      const rows = people.map(x => ({ id:'s' + (++seq), eventId:id, name:x.name, ig:x.ig, by:x.by, byIg:x.byIg || '', meal:x.meal, paid:false, token:code, t:Date.now() + seq }));
       sus = sus.concat(rows);
       return { code, created: rows.map(r => ({ id:r.id, name:r.name })), event: shape(e, false, true) };
     },
@@ -291,6 +301,18 @@ function makeDemoApi(){
     adminEditPerson(pwd, sid, p){ auth(pwd); const s = sus.find(x => x.id === sid && !x.cancelledAt); if (!s) throw new Error('找不到這筆報名');
       const name = String(p.name || '').trim(); if (!name) throw new Error('請填名稱');
       Object.assign(s, { name, ig:normIg(p.ig), by:String(p.by || '').trim() }); return shape(find(s.eventId), true, true); },
+    adminPlayers: pwd => (auth(pwd), plSort(pls)),
+    adminSavePlayer(pwd, p){ auth(pwd); const name = String(p.name || '').trim(), ig = normIg(p.ig), note = String(p.note || '').trim();
+      if (!name) throw new Error('請填名稱');
+      if (pls.some(x => x.id !== p.id && x.name.toLowerCase() === name.toLowerCase())) throw new Error(`球友名單已經有「${name}」了`);
+      if (ig && pls.some(x => x.id !== p.id && x.ig === ig)) throw new Error('這個 IG 帳號已經在球友名單上了');
+      const cur = pls.find(x => x.id === p.id);
+      if (cur) Object.assign(cur, { name, ig, note }); else pls.push({ id:'p' + (++seq), name, ig, note });
+      return plSort(pls); },
+    adminDeletePlayer(pwd, id){ auth(pwd); pls = pls.filter(x => x.id !== id); return plSort(pls); },
+    setMeal(sid, code, pwd, meal){ const s = sus.find(x => x.id === sid && !x.cancelledAt); if (!s) throw new Error('找不到這筆報名');
+      if (pwd !== PWD && String(code) !== s.token) throw new Error('只有本人或管理者可以修改');
+      s.meal = !!meal; return shape(find(s.eventId), pwd === PWD, true); },
     setPaid(pwd, sid, paid){ auth(pwd); const s = sus.find(x => x.id === sid && !x.cancelledAt); s.paid = !!paid; return shape(find(s.eventId), true, true); }
   };
   return (fn, args) => new Promise((res, rej) => setTimeout(() => {
@@ -526,6 +548,7 @@ function formHtml(){
     <label class="field"><span>名稱（必填，大家怎麼叫你）</span><input name="name" maxlength="20" autocomplete="nickname" placeholder="例如：小明" value="${esc(profile.name)}"></label>
     <label class="field"><span>IG 帳號（必填）</span><div class="ig-input"><i>@</i><input name="ig" maxlength="80" placeholder="your.ig" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(profile.ig)}"></div><div class="hint" style="margin-top:5px">IG 只有管理者看得到，確認身分用；名單只會顯示名稱</div></label>
     <label class="check"><input type="checkbox" name="self" checked> 我自己也要打（只幫朋友報名就取消勾選）</label>
+    <label class="check"><input type="checkbox" name="meal"> 🍜 打完要一起吃飯</label>
     <div id="friendsBox"></div>
     <button type="button" class="btn ghost sm" id="addFriend">＋ 帶朋友（最多 2 位）</button>
     <div style="height:14px"></div>
@@ -538,10 +561,11 @@ function friendCount(){ return document.querySelectorAll('#friendsBox .friend').
 function addFriendRow(){
   const box = $('#friendsBox');
   if (friendCount() >= 2) { toast('每人最多帶 2 位朋友'); return; }
-  if (!friendCount()) box.insertAdjacentHTML('beforeend', `<div class="friends-title">我的朋友（朋友的 IG 可不填，最多 2 位）</div>`);
+  if (!friendCount()) box.insertAdjacentHTML('beforeend', `<div class="friends-title">我的朋友（朋友的 IG 可不填，最多 2 位；勾 🍜＝打完一起吃飯）</div>`);
   box.insertAdjacentHTML('beforeend', `<div class="friend">
     <input class="input" data-f="name" maxlength="20" placeholder="朋友名稱">
     <div class="ig-input"><i>@</i><input data-f="ig" maxlength="80" placeholder="IG" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+    <label class="meal-check"><input type="checkbox" data-f="meal">🍜</label>
     <button type="button" class="x" aria-label="移除">×</button></div>`);
   const row = box.lastElementChild;
   row.querySelector('.x').onclick = () => { row.remove(); if (!friendCount()) box.innerHTML = ''; updateSubmitLabel(); };
@@ -572,9 +596,9 @@ async function onSubmit(e){
   e.preventDefault();
   const f = $('#sf'), err = $('#formErr'); err.innerHTML = '';
   const friends = [...document.querySelectorAll('#friendsBox .friend')].map(r => ({
-    name: r.querySelector('[data-f=name]').value, ig: r.querySelector('[data-f=ig]').value
+    name: r.querySelector('[data-f=name]').value, ig: r.querySelector('[data-f=ig]').value, meal: r.querySelector('[data-f=meal]').checked
   })).filter(x => x.name.trim());
-  const payload = { name: f.name.value, ig: f.ig.value, self: f.self.checked, friends };
+  const payload = { name: f.name.value, ig: f.ig.value, self: f.self.checked, meal: f.meal.checked, friends };
   if (!payload.name.trim()) { err.innerHTML = errHtml('請填寫名稱'); return; }
   if (!payload.ig.trim()) { err.innerHTML = errHtml('請填寫 IG 帳號'); return; }
   if (!payload.self && !friends.length) { err.innerHTML = errHtml('沒勾「我自己也要打」的話，請至少填一位朋友'); return; }
@@ -611,6 +635,8 @@ function personRow(ev, p, i){
   const friendOf = p.by ? `<span class="friend-of">${esc(p.by)} 的朋友</span>` : '';
   const subParts = [ig, friendOf].filter(Boolean).join('・');
   let actions = '';
+  if (isAdmin() || mine) actions += `<button class="meal-btn${p.meal ? ' on' : ''}" type="button" data-meal="${esc(p.id)}" aria-pressed="${p.meal}" title="打完要不要一起吃飯">🍜 ${p.meal ? '要吃' : '吃飯？'}</button>`;
+  else if (p.meal) actions += `<span class="meal-tag" title="打完一起吃飯">🍜</span>`;
   if (isAdmin()) {
     actions += `<button class="btn xs ghost" data-edit="${esc(p.id)}">編輯</button>`;
     actions += `<button class="btn xs ghost" data-remove="${esc(p.id)}">取消報名</button>`;
@@ -636,6 +662,8 @@ function listsHtml(ev){
     h += `<div class="admin-sum">管理者模式：看得到 IG、報名時間和取消紀錄（一般人看不到）</div>`;
   }
   h += block(ev, '正取', 'main-list', main, ev.cap, '還沒有人報名，搶頭香！');
+  const mealMain = main.filter(p => p.meal);
+  if (mealMain.length) h += `<div class="muted" style="font-size:13px;margin:-10px 0 16px">🍜 打完一起吃飯：${mealMain.length} 位（${mealMain.map(p => esc(p.name)).join('、')}）</div>`;
   if (ev.waitlist || wait.length) h += block(ev, '備取', 'wait-list', wait, ev.waitlist, '目前沒有備取');
   if (over.length) h += block(ev, '名額外（管理者調降人數後超出）', 'over-list', over, null, '');
   if (isAdmin()) h += cancelLogHtml(ev);
@@ -706,7 +734,13 @@ function drawAdminAdd(){
 async function onListClick(e){
   const b = e.target.closest('button'); if (!b) return;
   const ev = state.event;
-  if (b.dataset.cancel) {
+  if (b.dataset.meal) {
+    const p = ev.people.find(x => x.id === b.dataset.meal); if (!p) return;
+    try {
+      const nev = await busy(b, () => api('setMeal', p.id, myCodes[p.id] || '', isAdmin() ? adminPwd : '', !p.meal));
+      updateEvent(nev); toast(!p.meal ? '🍜 已登記打完一起吃飯' : '已取消吃飯登記');
+    } catch(ex) { toast(ex.message); }
+  } else if (b.dataset.cancel) {
     const p = ev.people.find(x => x.id === b.dataset.cancel);
     if (!await confirmBox(`確定取消「${p ? p.name : ''}」的報名？`, '取消報名')) return;
     try {
@@ -746,10 +780,12 @@ async function onListClick(e){
 function rosterText(ev, withIg){
   const main = ev.people.filter(p => p.role === 'main');
   const wait = ev.people.filter(p => p.role === 'wait');
-  const line = (p, i) => `${i + 1}. ${p.name}${withIg && p.ig ? ' @' + p.ig : ''}${p.by ? `（${p.by} 的朋友）` : ''}`;
+  const line = (p, i) => `${i + 1}. ${p.name}${withIg && p.ig ? ' @' + p.ig : ''}${p.by ? `（${p.by} 的朋友）` : ''}${p.meal ? ' 🍜' : ''}`;
   let t = `🏸 ${fmtDate(ev.date)} ${timeRange(ev)}\n📍 ${venueText(ev)}\n🗺️ ${mapHref(ev)}\n`;
   if (ev.fee) t += `💰 每人 $${ev.fee}\n`;
   t += `\n✅ 正取（${main.length}/${ev.cap}）\n` + (main.length ? main.map(line).join('\n') : '（尚無）');
+  const mm = main.filter(p => p.meal);
+  if (mm.length) t += `\n\n🍜 打完一起吃飯（${mm.length} 位）：${mm.map(p => p.name).join('、')}`;
   if (ev.waitlist) t += `\n\n⏳ 備取（${wait.length}/${ev.waitlist}）\n` + (wait.length ? wait.map(line).join('\n') : '（尚無）');
   if (ev.open && ev.total < ev.cap + ev.waitlist) t += `\n\n報名：${shareUrl(ev.id)}`;
   return t;
@@ -785,7 +821,8 @@ function renderAdmin(){
         <label class="field"><span>開始（24 小時制）</span><input name="start" inputmode="numeric" maxlength="5" placeholder="例如 1900" autocomplete="off"></label>
         <label class="field"><span>結束（24 小時制）</span><input name="end" inputmode="numeric" maxlength="5" placeholder="例如 2100" autocomplete="off"></label>
       </div>
-      <label class="field"><span>地點</span><input name="venue" maxlength="60" placeholder="例如：大安運動中心"></label>
+      <label class="field"><span>地點</span><input name="venue" list="venueList" maxlength="60" placeholder="例如：大安運動中心" autocomplete="off"><datalist id="venueList"></datalist></label>
+      <div class="venue-chips" id="venueChips"></div>
       <label class="field"><span>Google 地圖連結（選填）</span><input name="mapUrl" maxlength="500" inputmode="url" placeholder="在 Google 地圖按「分享」複製連結貼上"><span class="hint" style="display:block;margin-top:5px;font-weight:400">沒填的話，會自動用地點名稱搜尋 Google 地圖。</span></label>
       <label class="field"><span>網面數（選填，大家看得到）</span><input type="number" name="court" min="1" max="50" inputmode="numeric" placeholder="例如：2"></label>
       <div class="grid3">
@@ -813,6 +850,23 @@ function renderAdmin(){
       <div id="efErr"></div>
     </form>
     <section class="panel"><h2>所有場次</h2><div id="adminList">${loadingHtml()}</div></section>
+    <section class="panel" id="plPanel"><h2>球友名單 <span class="muted" id="plCount" style="font-size:14px;font-weight:400"></span></h2>
+      <p class="hint" style="margin:-6px 0 12px">只有管理者看得到。記下常來的球友，之後開小團可以優先找他們。</p>
+      <form id="plForm" novalidate>
+        <div class="grid2">
+          <label class="field"><span>名稱</span><input name="name" maxlength="20" autocomplete="off"></label>
+          <label class="field"><span>IG（選填）</span><div class="ig-input"><i>@</i><input name="ig" maxlength="80" autocapitalize="off" autocomplete="off" spellcheck="false"></div></label>
+        </div>
+        <label class="field"><span>備註（選填）</span><input name="note" maxlength="100" placeholder="例如：程度、常打時段、聯絡方式" autocomplete="off"></label>
+        <button class="btn primary block" type="submit" id="plAdd">加入球友名單</button>
+        <div id="plErr"></div>
+      </form>
+      <div style="display:flex;gap:8px;margin:14px 0 4px">
+        <input class="input" id="plSearch" placeholder="搜尋名稱、IG、備註" style="flex:1" autocomplete="off">
+        <button class="btn ghost sm" type="button" id="plCopy">複製名單</button>
+      </div>
+      <div id="plList">${loadingHtml()}</div>
+    </section>
     <form class="panel" id="gnForm" novalidate><h2>團名</h2>
       <div style="display:flex;gap:8px"><input class="input" name="gn" maxlength="30" style="flex:1"><button class="btn primary" type="submit" id="gnSave">儲存</button></div>
       <p class="hint">顯示在網頁最上方，改了之後大家重新整理就會看到。</p></form>`;
@@ -824,6 +878,8 @@ function renderAdmin(){
   $('#ef').hostIg.value = hp.ig || '';
   $('#ef').hostJoin.onchange = e => $('#hostFields').style.display = e.target.checked ? '' : 'none';
   $('#ef').onsubmit = onSaveEvent;
+  $('#ef').venue.addEventListener('input', () => { applyVenue($('#ef').venue.value, false); markVenueChip(); });
+  $('#venueChips').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) applyVenue(b.dataset.v, true); };
   $('#gnForm').gn.value = BOOT.groupName;
   $('#gnForm').onsubmit = async e => {
     e.preventDefault();
@@ -834,6 +890,7 @@ function renderAdmin(){
   };
   fillForm(null);
   loadAdminList();
+  initPlayers();
 }
 function fillForm(ev, nextWeek){
   const f = $('#ef'); if (!f) return;
@@ -853,6 +910,7 @@ function fillForm(ev, nextWeek){
   f.dlTime.value = dlD ? (dlT || '') : '';
   f.note.value = d.note || '';
   f.mapUrl.value = d.mapUrl || '';
+  markVenueChip();
   const editing = !!f.id.value;
   $('#hostBox').style.display = editing ? 'none' : '';
   $('#efTitle').textContent = editing ? '編輯場次' : (nextWeek ? '下週再開（已帶入上次設定）' : '開新場次');
@@ -896,11 +954,48 @@ async function onSaveEvent(e){
   } catch(ex) { adminFail(ex); $('#efErr').innerHTML = errHtml(ex.message); }
 }
 let adminEventsCache = [];
+/* 曾經開過的場地：輸入時跳出建議，選了就自動帶入地圖連結 */
+let venueMap = {};
+function buildVenues(evs){
+  venueMap = {};
+  evs.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).forEach(ev => {
+    const name = String(ev.venue || '').trim(); if (!name) return;
+    const v = venueMap[name] || (venueMap[name] = { name, n: 0, last: '', mapUrl: '' });
+    v.n++; v.last = ev.date;
+    if (ev.mapUrl) v.mapUrl = ev.mapUrl;   // 用最近一次設定的地圖連結
+  });
+  const list = Object.values(venueMap).sort((a, b) => b.n - a.n || b.last.localeCompare(a.last));
+  const dl = $('#venueList');
+  if (dl) dl.innerHTML = list.map(v => `<option value="${esc(v.name)}"></option>`).join('');
+  const box = $('#venueChips');
+  if (box) box.innerHTML = list.length ? `<span class="lbl">常用場地：</span>` +
+    list.slice(0, 8).map(v => `<button type="button" data-v="${esc(v.name)}">${v.mapUrl ? '📍' : ''}${esc(v.name)}</button>`).join('') : '';
+  markVenueChip();
+}
+function applyVenue(name, fromChip){
+  const f = $('#ef'); if (!f) return;
+  const v = venueMap[String(name || '').trim()]; if (!v) return;
+  if (fromChip) f.venue.value = v.name;
+  const cur = f.mapUrl.value.trim();
+  // 地圖欄是空的、或是之前從場地紀錄帶進來的，才自動換成這個場地的地圖（自己貼的不會被蓋掉）
+  const fromHistory = !cur || Object.values(venueMap).some(x => x.mapUrl && x.mapUrl === cur);
+  if (fromHistory && cur !== v.mapUrl) {
+    f.mapUrl.value = v.mapUrl;
+    if (v.mapUrl) toast('已帶入這個場地的地圖連結');
+  }
+  markVenueChip();
+}
+function markVenueChip(){
+  const f = $('#ef'), box = $('#venueChips'); if (!f || !box) return;
+  const cur = f.venue.value.trim();
+  box.querySelectorAll('button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
+}
 async function loadAdminList(){
   const box = $('#adminList'); if (!box) return;
   try {
     const evs = await api('adminEvents', adminPwd);
     adminEventsCache = evs;
+    buildVenues(evs);
     if (!evs.length) { box.innerHTML = `<div class="muted">還沒有場次，從上面開第一團吧！</div>`; return; }
     const row = ev => {
       const st = statusOf(ev);
@@ -935,6 +1030,75 @@ async function onAdminAction(e){
     else if (a === 'del') {
       if (!await confirmBox(`刪除 ${fmtDate(ev.date)} ${ev.venue} 這場？報名名單會一起刪掉，無法復原。`, '刪除')) return;
       await busy(b, () => api('deleteEvent', adminPwd, ev.id)); toast('已刪除'); await loadAdminList();
+    }
+  } catch(ex) { adminFail(ex); toast(ex.message); }
+}
+
+/* ================= 球友名單 ================= */
+let playersCache = [];
+function initPlayers(){
+  const f = $('#plForm');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    $('#plErr').innerHTML = '';
+    const data = { name: f.name.value, ig: f.ig.value, note: f.note.value };
+    if (!data.name.trim()) { $('#plErr').innerHTML = errHtml('請填名稱'); f.name.focus(); return; }
+    try {
+      drawPlayers(await busy($('#plAdd'), () => api('adminSavePlayer', adminPwd, data)));
+      toast(`已加入「${data.name.trim()}」`);
+      f.reset(); f.name.focus();
+    } catch(ex) { adminFail(ex); $('#plErr').innerHTML = errHtml(ex.message); }
+  };
+  $('#plSearch').oninput = () => drawPlayers(playersCache);
+  $('#plCopy').onclick = () => {
+    const list = filteredPlayers();
+    if (!list.length) { toast('名單是空的'); return; }
+    copyText(list.map((p, i) => `${i + 1}. ${p.name}${p.ig ? ' @' + p.ig : ''}${p.note ? '（' + p.note + '）' : ''}`).join('\n'));
+  };
+  $('#plList').onclick = onPlayerAction;
+  loadPlayers();
+}
+async function loadPlayers(){
+  try { drawPlayers(await api('adminPlayers', adminPwd)); }
+  catch(ex) { adminFail(ex); const b = $('#plList'); if (b) b.innerHTML = errHtml(ex.message); }
+}
+function filteredPlayers(){
+  const q = ($('#plSearch') ? $('#plSearch').value : '').trim().toLowerCase().replace(/^@+/, '');
+  if (!q) return playersCache;
+  return playersCache.filter(p => (p.name + ' ' + p.ig + ' ' + p.note).toLowerCase().includes(q));
+}
+function drawPlayers(list){
+  playersCache = list || [];
+  const box = $('#plList'); if (!box) return;
+  if ($('#plErr')) $('#plErr').innerHTML = '';
+  $('#plCount').textContent = playersCache.length ? `（${playersCache.length} 位）` : '';
+  const shown = filteredPlayers();
+  if (!playersCache.length) { box.innerHTML = '<div class="muted">還沒有球友，從上面開始輸入吧！</div>'; return; }
+  if (!shown.length) { box.innerHTML = '<div class="muted">找不到符合的球友</div>'; return; }
+  box.innerHTML = shown.map(p => `<div class="admin-ev">
+      <div class="t">${esc(p.name)}${p.ig ? ` <a href="https://www.instagram.com/${encodeURIComponent(p.ig)}/" target="_blank" rel="noopener" class="muted" style="font-weight:400;font-size:14px">@${esc(p.ig)}</a>` : ''}</div>
+      ${p.note ? `<div class="s">${esc(p.note)}</div>` : ''}
+      <div class="btns">
+        <button class="btn xs ghost" data-pa="edit" data-id="${esc(p.id)}">編輯</button>
+        <button class="btn xs ghost" data-pa="del" data-id="${esc(p.id)}" style="color:var(--red)">刪除</button>
+      </div></div>`).join('');
+}
+async function onPlayerAction(e){
+  const b = e.target.closest('button[data-pa]'); if (!b) return;
+  const p = playersCache.find(x => x.id === b.dataset.id); if (!p) return;
+  try {
+    if (b.dataset.pa === 'edit') {
+      const ok = await modal(`<p><b>編輯球友</b></p>
+        <label class="field"><span>名稱</span><input class="input" id="plEdName" maxlength="20" value="${esc(p.name)}"></label>
+        <label class="field"><span>IG（選填）</span><input class="input" id="plEdIg" maxlength="80" value="${esc(p.ig || '')}" autocapitalize="off"></label>
+        <label class="field"><span>備註（選填）</span><input class="input" id="plEdNote" maxlength="100" value="${esc(p.note || '')}"></label>`,
+        [{label:'返回', value:false}, {label:'儲存', value:true, cls:'primary'}]);
+      if (!ok) return;
+      const data = { id: p.id, name: $('#plEdName').value, ig: $('#plEdIg').value, note: $('#plEdNote').value };
+      drawPlayers(await busy(b, () => api('adminSavePlayer', adminPwd, data))); toast('已更新');
+    } else if (b.dataset.pa === 'del') {
+      if (!await confirmBox(`把「${p.name}」從球友名單刪除？`, '刪除')) return;
+      drawPlayers(await busy(b, () => api('adminDeletePlayer', adminPwd, p.id))); toast('已刪除');
     }
   } catch(ex) { adminFail(ex); toast(ex.message); }
 }
