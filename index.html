@@ -528,18 +528,35 @@ function updateEvent(ev){
   state.event = ev;
   const st = statusOf(ev);
   $('#evStatus').innerHTML = `<div class="status-line"><span class="chip ${st.cls}">${esc(st.label)}</span></div>${meterHtml(ev)}`;
-  const canJoin = ev.open && ev.total < ev.cap + ev.waitlist;
+  // 沒開備取的場次：額滿時表單照樣顯示，按送出才跳出「請洽團主」
+  const canJoin = ev.open && (ev.total < ev.cap + ev.waitlist || !ev.waitlist);
   const wrap = $('#formWrap');
   if (canJoin) {
     if (wrap.dataset.mode !== 'form') { wrap.innerHTML = formHtml(); wrap.dataset.mode = 'form'; bindForm(); }
     updateSubmitLabel();
-  } else if (wrap.dataset.mode !== 'closed') {
+  } else {
     wrap.dataset.mode = 'closed';
-    wrap.innerHTML = `<div class="panel closed-box">${esc(statusOf(ev).label)}，目前無法報名</div>`;
+    const full = ev.open && ev.total >= ev.cap + ev.waitlist;
+    const who = hostNameOf(ev);
+    wrap.innerHTML = full
+      ? `<div class="panel closed-box"><div style="font-weight:900;font-size:17px;color:var(--ink)">名額已滿</div><div style="margin-top:6px">想補位請洽團主${who ? ' <b style="color:var(--ink)">' + esc(who) + '</b>' : ''}</div></div>`
+      : `<div class="panel closed-box">${esc(statusOf(ev).label)}，目前無法報名</div>`;
   }
   $('#lists').innerHTML = listsHtml(ev);
 }
 
+function hostNameOf(ev){
+  const host = ((ev && ev.people) || []).find(p => p.host);
+  return (host && host.name) || BOOT.groupName || '';
+}
+function fullPopup(){
+  const who = hostNameOf(state.event);
+  return modal(`<div style="text-align:center;padding:6px 0">
+      <div style="font-size:34px">🏸</div>
+      <div style="font-weight:900;font-size:19px;margin-top:4px">名額已滿</div>
+      <div style="margin-top:8px">想補位請洽團主${who ? ` <b>${esc(who)}</b>` : ''}</div></div>`,
+    [{label:'知道了', value:true, cls:'primary'}]);
+}
 /* ---------- 報名表單 ---------- */
 function formHtml(){
   return `<form class="panel" id="sf" novalidate>
@@ -551,7 +568,7 @@ function formHtml(){
     <button type="button" class="btn ghost sm" id="addFriend">＋ 帶朋友（最多 2 位）</button>
     <div style="height:14px"></div>
     <button class="btn primary block" id="submitBtn" type="submit">送出報名</button>
-    <p class="hint">依報名先後排序。正取滿了會自動排進備取；有人取消時，備取會依序自動遞補，管理者看到會通知。</p>
+    <p class="hint">${state.event && state.event.waitlist ? '依報名先後排序。正取滿了會自動排進備取；有人取消時，備取會依序自動遞補，管理者看到會通知。' : '依報名先後排序，額滿就停止報名。'}</p>
     <div id="formErr"></div>
   </form>`;
 }
@@ -585,8 +602,9 @@ function updateSubmitLabel(){
   const n = Math.max(1, headCount());
   const mainLeft = Math.max(0, ev.cap - ev.mainCount);
   let label = n > 1 ? `送出報名（${n} 位）` : '送出報名';
-  if (mainLeft === 0) label = n > 1 ? `報名備取（${n} 位）` : '報名備取';
-  else if (n > mainLeft) label += '・部分會排備取';
+  if (mainLeft === 0 && ev.waitlist) label = n > 1 ? `報名備取（${n} 位）` : '報名備取';
+  else if (mainLeft === 0) { /* 額滿：照樣顯示送出，按下去會跳出請洽團主 */ }
+  else if (n > mainLeft) label += ev.waitlist ? '・部分會排備取' : `・只剩 ${mainLeft} 位`;
   btn.textContent = label;
 }
 async function onSubmit(e){
@@ -599,6 +617,8 @@ async function onSubmit(e){
   if (!payload.name.trim()) { err.innerHTML = errHtml('請填寫名稱'); return; }
   if (!payload.ig.trim()) { err.innerHTML = errHtml('請填寫 IG 帳號'); return; }
   if (!payload.self && !friends.length) { err.innerHTML = errHtml('沒勾「我自己也要打」的話，請至少填一位朋友'); return; }
+  const ev0 = state.event;
+  if (ev0 && !ev0.waitlist && ev0.total >= ev0.cap) { fullPopup(); return; }
   const btn = $('#submitBtn');
   try {
     const r = await busy(btn, () => api('signup', state.eventId, payload));
@@ -622,7 +642,14 @@ async function onSubmit(e){
     </div>`;
     updateEvent(r.event);
     $('#successBox').scrollIntoView({behavior:'smooth', block:'start'});
-  } catch(ex) { err.innerHTML = errHtml(ex.message); }
+  } catch(ex) {
+    const noWl = state.event && !state.event.waitlist;
+    if (noWl && /已額滿/.test(ex.message)) {   // 別人剛好搶先報滿
+      try { updateEvent(await api('getEvent', state.eventId, isAdmin() ? adminPwd : '')); } catch(e2) {}
+      fullPopup(); return;
+    }
+    err.innerHTML = errHtml(noWl ? ex.message.replace('（含備取）', '').replace('含備取只剩', '只剩') : ex.message);
+  }
 }
 
 /* ---------- 名單 ---------- */
@@ -821,9 +848,9 @@ function renderAdmin(){
       <div class="venue-chips" id="venueChips"></div>
       <label class="field"><span>Google 地圖連結（選填）</span><input name="mapUrl" maxlength="500" inputmode="url" placeholder="在 Google 地圖按「分享」複製連結貼上"><span class="hint" style="display:block;margin-top:5px;font-weight:400">沒填的話，會自動用地點名稱搜尋 Google 地圖。</span></label>
       <label class="field"><span>網面數（選填，大家看得到）</span><input type="number" name="court" min="1" max="50" inputmode="numeric" placeholder="例如：2"></label>
-      <div class="grid3">
-        <label class="field"><span>正取上限</span><input type="number" name="cap" min="1" max="200" inputmode="numeric" placeholder="例如：12"></label>
-        <label class="field"><span>備取人數</span><input type="number" name="waitlist" min="0" max="100" inputmode="numeric" placeholder="不填＝不開備取"></label>
+      <input type="hidden" name="waitlist" value="0">
+      <div class="grid2">
+        <label class="field"><span>人數上限</span><input type="number" name="cap" min="1" max="200" inputmode="numeric" placeholder="例如：12"></label>
         <label class="field"><span>每人費用</span><input type="number" name="fee" min="0" inputmode="numeric" placeholder="200"></label>
       </div>
       <div class="grid2">
@@ -900,7 +927,7 @@ function fillForm(ev, nextWeek){
   f.venue.value = d.venue || '';
   f.court.value = /^\d+$/.test(d.court || '') ? d.court : '';
   f.cap.value = ev ? d.cap : '';
-  f.waitlist.value = ev ? d.waitlist : '';
+  f.waitlist.value = '0';   // 不開備取
   const [dlD, dlT] = String(d.deadline || '').split('T');
   f.dlDate.value = dlD ? (nextWeek ? addDays(dlD, 7) : dlD) : '';
   f.dlTime.value = dlD ? (dlT || '') : '';
@@ -997,7 +1024,7 @@ async function loadAdminList(){
       const st = statusOf(ev);
       return `<div class="admin-ev">
         <div class="t">${esc(fmtDate(ev.date))} ${esc(timeRange(ev))}・${esc(ev.venue)}</div>
-        <div class="s">正取 ${ev.mainCount}/${ev.cap}・備取 ${ev.waitCount}/${ev.waitlist}${ev.cancelCount ? `・取消 ${ev.cancelCount}` : ''}・<span class="chip ${st.cls}" style="padding:1px 7px">${esc(st.label)}</span></div>
+        <div class="s">正取 ${ev.mainCount}/${ev.cap}${ev.waitlist ? `・備取 ${ev.waitCount}/${ev.waitlist}` : ''}${ev.cancelCount ? `・取消 ${ev.cancelCount}` : ''}・<span class="chip ${st.cls}" style="padding:1px 7px">${esc(st.label)}</span></div>
         <div class="btns">
           <button class="btn xs primary" data-a="view" data-id="${esc(ev.id)}">名單</button>
           <button class="btn xs ghost" data-a="edit" data-id="${esc(ev.id)}">編輯</button>
