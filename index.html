@@ -60,10 +60,19 @@
   .known-box{margin:0 0 14px;padding:12px;border:1px dashed var(--line);border-radius:12px;background:#fafbf7}
   .known-box .kh{display:flex;gap:8px;align-items:center;margin-bottom:8px}
   .known-box .kh b{font-size:14px;white-space:nowrap}
-  .known-list{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow:auto}
-  .known-list button{font:inherit;font-size:13px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:#fff;color:inherit;cursor:pointer}
-  .known-list button small{color:var(--muted);margin-left:3px}
-  .known-list button.on{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:700}
+  .kp-list{max-height:330px;overflow:auto;margin:0 -4px}
+  .kp-row{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--line)}
+  .kp-row:last-child{border-bottom:0}
+  .kp-row.asked{background:#fff8e8}
+  .kp-name{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kp-name small{font-weight:400;color:var(--muted);font-size:12px;margin-left:5px}
+  .kp-btns{display:flex;gap:4px;flex-shrink:0}
+  .kb{font:inherit;font-size:12px;font-weight:700;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .kb.ask.on{border-color:#e8a33d;background:#fff4e0;color:#a35c00}
+  .kb.join{border-color:var(--green);color:var(--green)}
+  .kb.no{color:var(--red)}
+  .kp-sum{font-size:13px;margin-top:8px;color:var(--muted);line-height:1.9}
+  .kp-undo{font:inherit;font-size:12px;padding:2px 8px;margin:0 4px 0 0;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;text-decoration:line-through}
   .venue-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-6px 0 14px}
   .venue-chips .lbl{font-size:12px;color:var(--muted);font-weight:700}
   .venue-chips button{font:inherit;font-size:13px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:#fff;color:inherit;cursor:pointer}
@@ -238,6 +247,7 @@ function makeDemoApi(){
     }
     return o;
   }
+  let ivs = [];
   let pls = [{ id:'p1', name:'阿華', ig:'ahua.bm', note:'中階・平日晚上' }, { id:'p2', name:'小美', ig:'', note:'' }];
   const plSort = a => a.slice().sort((x, y) => x.name.localeCompare(y.name, 'zh-Hant'));
   const byDate = (a, b) => (a.date + a.start).localeCompare(b.date + b.start);
@@ -319,6 +329,10 @@ function makeDemoApi(){
     adminDeletePlayer(pwd, id){ auth(pwd); pls = pls.filter(x => x.id !== id); return plSort(pls); },
     setMeal(sid, code, pwd, meal){ const s = sus.find(x => x.id === sid && !x.cancelledAt); if (!s) throw new Error('找不到這筆報名');
       auth(pwd); s.meal = !!meal; return shape(find(s.eventId), true, true); },
+    adminInviteBoard(pwd, eid){ return { people: this.adminKnownPeople(pwd), invites: ivs.filter(v => v.eventId === eid) }; },
+    adminSetInvite(pwd, eid, who, st){ auth(pwd); const k = who.ig ? 'ig:' + normIg(who.ig) : 'n:' + String(who.name).toLowerCase();
+      ivs = ivs.filter(v => !(v.eventId === eid && v.key === k)); if (st) ivs.push({ eventId:eid, key:k, name:who.name, ig:who.ig || '', status:st });
+      return this.adminInviteBoard(pwd, eid); },
     adminKnownPeople(pwd){ auth(pwd); const m = {};
       sus.filter(x => !x.cancelledAt && String(x.token).indexOf('HOST-') !== 0).forEach(x => {
         const k = x.ig ? 'ig:' + x.ig : 'n:' + x.name; const o = m[k] || (m[k] = { name:x.name, ig:x.ig || '', count:0, last:0 }); o.count++; o.last = x.t; });
@@ -724,22 +738,25 @@ function cancelLogHtml(ev){
       ${c.promoted.length ? `<div class="promo">→ ${c.promoted.map(esc).join('、')} 由備取遞補為正取</div>` : ''}
     </div></li>`).join('')}</ol>`;
 }
-let knownCache = [], drawKnownRef = null;
+let knownCache = [], inviteMap = {}, drawKnownRef = null;
+const keyOf = p => p.ig ? 'ig:' + String(p.ig).toLowerCase() : 'n:' + String(p.name).toLowerCase();
 function drawAdminAdd(){
   const box = $('#adminAdd'); if (!box) return;
   box.style.display = '';
-  box.innerHTML = `<h2>新增人員到名單</h2>
+  box.innerHTML = `<h2>詢問球友</h2>
     <div class="known-box">
-      <div class="kh"><b>報名過的人</b><input class="input" id="knownQ" placeholder="搜尋名稱或 IG" autocomplete="off" style="flex:1;padding:7px 10px;font-size:14px"></div>
-      <div class="known-list" id="knownList"><span class="muted" style="font-size:13px">載入中…</span></div>
-      <p class="hint" style="margin:8px 0 0">點名字就會填進下面的欄位（可以點多位），再按「加入名單」。已在這場名單上的人不會出現。</p>
+      <div class="kh"><input class="input" id="knownQ" placeholder="搜尋名稱或 IG" autocomplete="off" style="flex:1;padding:7px 10px;font-size:14px"></div>
+      <div class="kp-list" id="knownList"><span class="muted" style="font-size:13px">載入中…</span></div>
+      <div id="knownSum"></div>
+      <p class="hint" style="margin:8px 0 0">私訊問過就按「已問」；對方答應按「參加」會直接加進名單，不行就按「拒絕」。這些紀錄只有你看得到，每場分開記。</p>
     </div>
+    <h2 style="margin-top:18px">手動新增人員</h2>
     <div class="add-head"><span>名稱</span><span>IG（選填）</span><span>誰的朋友</span><span></span></div>
     <div id="addRows"></div>
     <button class="btn ghost sm" type="button" id="addRowBtn">＋ 新增欄位</button>
     <div style="height:12px"></div>
     <button class="btn primary block" type="button" id="addBtn">加入名單</button>
-    <p class="hint">可以先多填幾列，再一次按「加入名單」。會依填寫順序排在目前名單最後面；不受截止時間限制，超過名額會列在「名額外」。</p>
+    <p class="hint">沒報名過的新朋友用這裡。可以先多填幾列，再一次按「加入名單」；不受截止時間限制，超過名額會列在「名額外」。</p>
     <div id="addErr"></div>`;
   const rows = $('#addRows');
   const syncAddBtn = () => {
@@ -762,39 +779,59 @@ function drawAdminAdd(){
   };
   addRow(false);
   $('#addRowBtn').onclick = () => addRow(true);
-  // 報過名的人：點一下填進欄位，再點一下移除
-  const keyOf = p => p.ig ? 'ig:' + p.ig.toLowerCase() : 'n:' + p.name.toLowerCase();
+
+  /* ---- 詢問球友：已問／參加／拒絕 ---- */
+  const evId = state.eventId;
+  const setBoard = b => { knownCache = (b && b.people) || []; inviteMap = {}; ((b && b.invites) || []).forEach(v => inviteMap[v.key] = v); };
   const drawKnown = () => {
     const kl = $('#knownList'); if (!kl) return;
     const ev = state.event || { people: [] };
     const inEv = new Set(ev.people.flatMap(p => [p.ig ? 'ig:' + String(p.ig).toLowerCase() : '', 'n:' + p.name.toLowerCase()]));
-    const picked = new Set([...rows.children].map(r => r.dataset.known).filter(Boolean));
+    const notIn = p => !inEv.has(keyOf(p)) && !inEv.has('n:' + p.name.toLowerCase());
     const q = $('#knownQ').value.trim().toLowerCase().replace(/^@+/, '');
-    const list = knownCache.filter(p => !inEv.has(keyOf(p)) && !inEv.has('n:' + p.name.toLowerCase()))
-      .filter(p => !q || (p.name + ' ' + p.ig).toLowerCase().includes(q));
-    kl.innerHTML = list.length ? list.slice(0, 60).map(p => `<button type="button" data-k="${esc(keyOf(p))}" class="${picked.has(keyOf(p)) ? 'on' : ''}" title="${p.ig ? '@' + esc(p.ig) : ''}">${picked.has(keyOf(p)) ? '✓ ' : ''}${esc(p.name)}${p.count > 1 ? `<small>×${p.count}</small>` : ''}</button>`).join('')
-      : `<span class="muted" style="font-size:13px">${knownCache.length ? (q ? '找不到符合的人' : '報名過的人都已經在這場名單上了') : '還沒有報名紀錄'}</span>`;
+    const st = p => (inviteMap[keyOf(p)] || {}).status || '';
+    const list = knownCache.filter(p => notIn(p) && st(p) !== 'declined')
+      .filter(p => !q || (p.name + ' ' + p.ig).toLowerCase().includes(q))
+      .sort((a, b) => (st(b) === 'asked') - (st(a) === 'asked'));
+    kl.innerHTML = list.length ? list.slice(0, 80).map(p => {
+      const asked = st(p) === 'asked', k = esc(keyOf(p));
+      return `<div class="kp-row${asked ? ' asked' : ''}">
+        <div class="kp-name">${esc(p.name)}<small>${p.count > 1 ? '×' + p.count : ''}${p.ig ? ' @' + esc(p.ig) : ''}</small></div>
+        <div class="kp-btns">
+          <button type="button" class="kb ask${asked ? ' on' : ''}" data-k="${k}" data-act="${asked ? 'unask' : 'ask'}">${asked ? '⏳ 等回覆' : '已問'}</button>
+          <button type="button" class="kb join" data-k="${k}" data-act="join">✓ 參加</button>
+          <button type="button" class="kb no" data-k="${k}" data-act="decline">✗ 拒絕</button>
+        </div></div>`;
+    }).join('') : `<span class="muted" style="font-size:13px">${knownCache.length ? (q ? '找不到符合的人' : '報名過的人都問完或已經在名單上了') : '還沒有報名紀錄'}</span>`;
+    const waiting = knownCache.filter(p => notIn(p) && st(p) === 'asked');
+    const declined = knownCache.filter(p => st(p) === 'declined');
+    $('#knownSum').innerHTML = (waiting.length ? `<div class="kp-sum">⏳ 等回覆（${waiting.length}）：${waiting.map(p => esc(p.name)).join('、')}</div>` : '') +
+      (declined.length ? `<div class="kp-sum">✗ 已拒絕（${declined.length}）：${declined.map(p => `<button type="button" class="kp-undo" data-k="${esc(keyOf(p))}" data-act="undo" title="點一下復原">${esc(p.name)} ↺</button>`).join('')}</div>` : '');
+  };
+  const onAct = async e => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const p = knownCache.find(x => keyOf(x) === b.dataset.k); if (!p) return;
+    const who = { name: p.name, ig: p.ig };
+    try {
+      if (b.dataset.act === 'join') {
+        updateEvent(await busy(b, () => api('adminAddPeople', adminPwd, evId, [{ name: p.name, ig: p.ig, by: '' }])));
+        toast(`已把「${p.name}」加進名單`);
+        if (inviteMap[keyOf(p)]) api('adminSetInvite', adminPwd, evId, who, '').then(setBoard).then(drawKnown).catch(() => {});
+      } else {
+        const status = { ask: 'asked', decline: 'declined', unask: '', undo: '' }[b.dataset.act];
+        setBoard(await busy(b, () => api('adminSetInvite', adminPwd, evId, who, status)));
+        drawKnown();
+        if (b.dataset.act === 'decline') toast(`已記錄「${p.name}」這場不行`);
+      }
+    } catch(ex) { adminFail(ex); toast(ex.message); }
   };
   $('#knownQ').oninput = drawKnown;
-  $('#knownList').onclick = e => {
-    const b = e.target.closest('button[data-k]'); if (!b) return;
-    const p = knownCache.find(x => keyOf(x) === b.dataset.k); if (!p) return;
-    const exist = [...rows.children].find(r => r.dataset.known === b.dataset.k);
-    if (exist) { exist.remove(); if (!rows.children.length) addRow(false); }
-    else {
-      let row = [...rows.children].find(r => !r.querySelector('[data-k=name]').value.trim() && !r.querySelector('[data-k=ig]').value.trim() && !r.querySelector('[data-k=by]').value.trim());
-      if (!row) { addRow(false); row = rows.lastElementChild; }
-      row.dataset.known = b.dataset.k;
-      row.querySelector('[data-k=name]').value = p.name;
-      row.querySelector('[data-k=ig]').value = p.ig || '';
-    }
-    syncAddBtn(); drawKnown();
-  };
-  rows.addEventListener('input', e => { const r = e.target.closest('.add-row'); if (r && r.dataset.known) { delete r.dataset.known; drawKnown(); } });
-  rows.addEventListener('click', e => { if (e.target.closest('.add-x')) setTimeout(drawKnown, 0); });
+  $('#knownList').onclick = onAct;
+  $('#knownSum').onclick = onAct;
   drawKnownRef = drawKnown;
-  api('adminKnownPeople', adminPwd).then(l => { knownCache = l || []; drawKnown(); })
+  api('adminInviteBoard', adminPwd, evId).then(b => { setBoard(b); drawKnown(); })
     .catch(ex => { adminFail(ex); const kl = $('#knownList'); if (kl) kl.innerHTML = errHtml(ex.message); });
+
   $('#addBtn').onclick = async () => {
     $('#addErr').innerHTML = '';
     const list = [...rows.children].map(r => ({
@@ -803,8 +840,8 @@ function drawAdminAdd(){
     if (!list.length) { toast('請至少填一位的名稱'); return; }
     try {
       updateEvent(await busy($('#addBtn'), () => api('adminAddPeople', adminPwd, state.eventId, list)));
-      rows.innerHTML = ''; addRow(false); drawKnown();
-      api('adminKnownPeople', adminPwd).then(l => { knownCache = l || []; drawKnown(); }).catch(() => {});
+      rows.innerHTML = ''; addRow(false);
+      api('adminInviteBoard', adminPwd, evId).then(b => { setBoard(b); drawKnown(); }).catch(() => {});
       toast(`已加入 ${list.length} 位`);
     } catch(ex) { adminFail(ex); $('#addErr').innerHTML = errHtml(ex.message); }
   };
