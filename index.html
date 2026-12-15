@@ -73,9 +73,11 @@
   .kb.no{color:var(--red)}
   .kp-sum{font-size:13px;margin-top:8px;color:var(--muted);line-height:1.9}
   .kp-undo{font:inherit;font-size:12px;padding:2px 8px;margin:0 4px 0 0;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;text-decoration:line-through}
-  .full-note{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 14px;padding:14px 16px;border-radius:14px;background:#fdecea;border:1px solid #f3b8b1;color:#8a2a1f}
-  .full-note>b{font-size:18px;font-weight:900}
-  .full-note span{font-size:15px}
+  .full-note{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#fdecea;border:1px solid #f3b8b1;color:#8a2a1f;font-size:13px}
+  .full-note>b{font-size:14px;font-weight:900}
+  .ig-box{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 6px;border-radius:7px;border:1px solid #e3a4c4;background:#fff;color:#b8336a;font-weight:700;text-decoration:none;cursor:pointer;vertical-align:baseline;line-height:1.5}
+  .ig-box svg{flex-shrink:0}
+  .full-tip{font-size:13px;color:#8a2a1f;align-self:center}
   .venue-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-6px 0 14px}
   .venue-chips .lbl{font-size:12px;color:var(--muted);font-weight:700}
   .venue-chips button{font:inherit;font-size:13px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:#fff;color:inherit;cursor:pointer}
@@ -341,6 +343,7 @@ function makeDemoApi(){
         const k = x.ig ? 'ig:' + x.ig : 'n:' + x.name; const o = m[k] || (m[k] = { name:x.name, ig:x.ig || '', count:0, last:0 }); o.count++; o.last = x.t; });
       pls.forEach(p => { const k = p.ig ? 'ig:' + p.ig : 'n:' + p.name; m[k] = m[k] || { name:p.name, ig:p.ig, count:0, last:0 }; });
       return Object.values(m).sort((a, b) => b.count - a.count || b.last - a.last); },
+    setContactIg(pwd, ig){ auth(pwd); return normIg(ig); },
     setPaid(pwd, sid, paid){ auth(pwd); const s = sus.find(x => x.id === sid && !x.cancelledAt); s.paid = !!paid; return shape(find(s.eventId), true, true); }
   };
   return (fn, args) => new Promise((res, rej) => setTimeout(() => {
@@ -488,11 +491,15 @@ async function renderList(){
         <div class="card-body">
           <div class="card-title">${esc(ev.venue)}</div>
           <div class="card-sub">${esc(timeRange(ev))}${ev.court ? '・' + esc(netsText(ev)) : ''}${ev.fee ? '・$' + esc(ev.fee) : ''}</div>
-          <div class="chips"><span class="chip ${st.cls}">${esc(st.label)}</span>${iSigned(ev) ? '<span class="chip me">你已報名</span>' : ''}</div>
+          <div class="chips"><span class="chip ${st.cls}">${esc(st.label)}</span>${ev.open && !ev.waitlist && ev.total >= ev.cap ? `<span class="full-tip">可補位請洽團主${contactHtml(ev, true)}</span>` : ''}${iSigned(ev) ? '<span class="chip me">你已報名</span>' : ''}</div>
           ${meterHtml(ev)}
         </div></button>`;
     }).join('')}</div>`;
-    view.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => go('event', b.dataset.ev));
+    view.querySelectorAll('[data-ev]').forEach(b => b.onclick = e => {
+      const ig = e.target.closest('[data-iglink]');
+      if (ig) { e.stopPropagation(); window.open(ig.dataset.iglink, '_blank', 'noopener'); return; }
+      go('event', b.dataset.ev);
+    });
   } catch(e) { view.innerHTML = errHtml(e.message); }
 }
 
@@ -565,19 +572,28 @@ function updateEvent(ev){
     if (wrap.dataset.mode !== 'form') { wrap.innerHTML = '<div id="fullNote"></div>' + formHtml(); wrap.dataset.mode = 'form'; bindForm(); }
     // 沒開備取而且額滿：表單上方直接顯示「已額滿，可補位請洽團主」
     const fullNow = !ev.waitlist && ev.total >= ev.cap, who = hostNameOf(ev);
-    $('#fullNote').innerHTML = fullNow ? `<div class="full-note"><b>已額滿</b><span>可補位請洽團主${who ? ' <b>' + esc(who) + '</b>' : ''}</span></div>` : '';
+    $('#fullNote').innerHTML = fullNow ? `<div class="full-note"><b>已額滿</b><span>可補位請洽團主${contactHtml(ev)}</span></div>` : '';
     updateSubmitLabel();
   } else {
     wrap.dataset.mode = 'closed';
     const full = ev.open && ev.total >= ev.cap + ev.waitlist;
     const who = hostNameOf(ev);
     wrap.innerHTML = full
-      ? `<div class="panel closed-box"><div style="font-weight:900;font-size:17px;color:var(--ink)">名額已滿</div><div style="margin-top:6px">想補位請洽團主${who ? ' <b style="color:var(--ink)">' + esc(who) + '</b>' : ''}</div></div>`
+      ? `<div class="panel closed-box"><div style="font-weight:900;font-size:17px;color:var(--ink)">名額已滿</div><div style="margin-top:6px">想補位請洽團主${contactHtml(ev)}</div></div>`
       : `<div class="panel closed-box">${esc(statusOf(ev).label)}，目前無法報名</div>`;
   }
   $('#lists').innerHTML = listsHtml(ev);
 }
 
+function igDmUrl(){ return BOOT.contactIg ? 'https:\/\/ig.me/m/' + encodeURIComponent(BOOT.contactIg) : ''; }
+// 「請洽團主 歪歪」：有設定團主 IG 就變成可以點的小盒子，點了開 IG 私訊
+function contactHtml(ev, asSpan){
+  const who = hostNameOf(ev), url = igDmUrl();
+  if (!url) return who ? ` <b>${esc(who)}</b>` : '';
+  const inner = `<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/></svg>${esc(who || '@' + BOOT.contactIg)}`;
+  return asSpan ? ` <span class="ig-box" role="link" tabindex="0" data-iglink="${esc(url)}">${inner}</span>`
+                : ` <a class="ig-box" href="${esc(url)}" target="_blank" rel="noopener">${inner}</a>`;
+}
 function hostNameOf(ev){
   const host = ((ev && ev.people) || []).find(p => p.host);
   return (host && host.name) || BOOT.groupName || '';
@@ -587,7 +603,7 @@ function fullPopup(){
   return modal(`<div style="text-align:center;padding:6px 0">
       <div style="font-size:34px">🏸</div>
       <div style="font-weight:900;font-size:19px;margin-top:4px">名額已滿</div>
-      <div style="margin-top:8px">想補位請洽團主${who ? ` <b>${esc(who)}</b>` : ''}</div></div>`,
+      <div style="margin-top:8px">想補位請洽團主${contactHtml(state.event)}</div></div>`,
     [{label:'知道了', value:true, cls:'primary'}]);
 }
 /* ---------- 報名表單 ---------- */
@@ -988,7 +1004,10 @@ function renderAdmin(){
     </section>
     <form class="panel" id="gnForm" novalidate><h2>團名</h2>
       <div style="display:flex;gap:8px"><input class="input" name="gn" maxlength="30" style="flex:1"><button class="btn primary" type="submit" id="gnSave">儲存</button></div>
-      <p class="hint">顯示在網頁最上方，改了之後大家重新整理就會看到。</p></form>`;
+      <p class="hint">顯示在網頁最上方，改了之後大家重新整理就會看到。</p>
+      <h2 style="margin-top:18px">團主 IG</h2>
+      <div style="display:flex;gap:8px"><div class="ig-input" style="flex:1"><i>@</i><input name="cig" maxlength="80" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="你的 IG 帳號"></div><button class="btn primary" type="button" id="cigSave">儲存</button></div>
+      <p class="hint">額滿時「可補位請洽團主」會變成 IG 小盒子，大家點了直接開 IG 私訊你。留空就不顯示連結。</p></form>`;
   $('#backBtn').onclick = () => go('list');
   $('#logoutBtn').onclick = () => { adminPwd = null; sess.set('bm_admin', null); syncAdminBtn(); go('list'); };
   $('#efReset').onclick = () => fillForm(null);
@@ -1000,6 +1019,15 @@ function renderAdmin(){
   $('#ef').venue.addEventListener('input', () => { applyVenue($('#ef').venue.value, false); markVenueChip(); });
   $('#venueChips').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) applyVenue(b.dataset.v, true); };
   $('#gnForm').gn.value = BOOT.groupName;
+  $('#gnForm').cig.value = BOOT.contactIg || '';
+  $('#gnForm').cig.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#cigSave').click(); } };
+  $('#cigSave').onclick = async () => {
+    try {
+      const ig = await busy($('#cigSave'), () => api('setContactIg', adminPwd, $('#gnForm').cig.value));
+      BOOT.contactIg = ig; store.set('bm_contact', ig); $('#gnForm').cig.value = ig;
+      toast(ig ? '團主 IG 已更新' : '已清除團主 IG');
+    } catch(ex) { adminFail(ex); toast(ex.message); }
+  };
   $('#gnForm').onsubmit = async e => {
     e.preventDefault();
     try {
@@ -1238,8 +1266,10 @@ function setGroupName(name){
   if (BOOT.groupName) document.title = BOOT.groupName + '｜報名';
 }
 setGroupName(store.get('bm_group', ''));
+BOOT.contactIg = store.get('bm_contact', '');
 if (DEMO) setGroupName('羽球臨打團');
-else api('getConfig').then(c => { setGroupName(c.groupName); store.set('bm_group', c.groupName); }).catch(() => {});
+else api('getConfig').then(c => { setGroupName(c.groupName); store.set('bm_group', c.groupName); const was = BOOT.contactIg; BOOT.contactIg = c.contactIg || ''; store.set('bm_contact', BOOT.contactIg);
+  if (was !== BOOT.contactIg) { if (state.view === 'list') renderList(); else if (state.view === 'event' && state.event) { const w = $('#formWrap'); if (w) w.dataset.mode = ''; updateEvent(state.event); } } }).catch(() => {});
 if (DEMO) document.querySelector('.app').insertAdjacentHTML('afterbegin',
   `<div style="margin-top:12px;background:#fdf2dc;color:#7a4a00;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.6">
     <b>試玩模式</b>：這是預覽，資料不會儲存。管理者密碼：<b>demo</b></div>`);
