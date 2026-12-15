@@ -491,7 +491,7 @@ async function renderList(){
         <div class="card-body">
           <div class="card-title">${esc(ev.venue)}</div>
           <div class="card-sub">${esc(timeRange(ev))}${ev.court ? '・' + esc(netsText(ev)) : ''}${ev.fee ? '・$' + esc(ev.fee) : ''}</div>
-          <div class="chips"><span class="chip ${st.cls}">${esc(st.label)}</span>${ev.open && !ev.waitlist && ev.total >= ev.cap ? `<span class="full-tip">可補位請洽團主${contactHtml(ev, true)}</span>` : ''}${iSigned(ev) ? '<span class="chip me">你已報名</span>' : ''}</div>
+          <div class="chips"><span class="chip ${st.cls}">${esc(st.label)}</span>${ev.open && ev.total >= ev.cap + ev.waitlist ? `<span class="full-tip">可補位請洽團主${contactHtml(ev, true)}</span>` : ''}${iSigned(ev) ? '<span class="chip me">你已報名</span>' : ''}</div>
           ${meterHtml(ev)}
         </div></button>`;
     }).join('')}</div>`;
@@ -961,9 +961,9 @@ function renderAdmin(){
       <div class="venue-chips" id="venueChips"></div>
       <label class="field"><span>Google 地圖連結（選填）</span><input name="mapUrl" maxlength="500" inputmode="url" placeholder="在 Google 地圖按「分享」複製連結貼上"><span class="hint" style="display:block;margin-top:5px;font-weight:400">沒填的話，會自動用地點名稱搜尋 Google 地圖。</span></label>
       <label class="field"><span>網面數（選填，大家看得到）</span><input type="number" name="court" min="1" max="50" inputmode="numeric" placeholder="例如：2"></label>
-      <input type="hidden" name="waitlist" value="0">
-      <div class="grid2">
-        <label class="field"><span>人數上限</span><input type="number" name="cap" min="1" max="200" inputmode="numeric" placeholder="例如：12"></label>
+      <div class="grid3">
+        <label class="field"><span>正取上限</span><input type="number" name="cap" min="1" max="200" inputmode="numeric" placeholder="例如：12"></label>
+        <label class="field"><span>備取人數</span><input type="number" name="waitlist" min="0" max="100" inputmode="numeric" placeholder="不填＝不開"></label>
         <label class="field"><span>每人費用</span><input type="number" name="fee" min="0" inputmode="numeric" placeholder="200"></label>
       </div>
       <div class="grid2">
@@ -1052,7 +1052,7 @@ function fillForm(ev, nextWeek){
   f.venue.value = d.venue || '';
   f.court.value = /^\d+$/.test(d.court || '') ? d.court : '';
   f.cap.value = ev ? d.cap : '';
-  f.waitlist.value = '0';   // 不開備取
+  f.waitlist.value = ev ? (d.waitlist || '') : '';
   const [dlD, dlT] = String(d.deadline || '').split('T');
   f.dlDate.value = dlD ? (nextWeek ? addDays(dlD, 7) : dlD) : '';
   f.dlTime.value = dlD ? (dlT || '') : '';
