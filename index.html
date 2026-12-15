@@ -585,7 +585,8 @@ function updateEvent(ev){
   $('#lists').innerHTML = listsHtml(ev);
 }
 
-function igDmUrl(){ return BOOT.contactIg ? 'https:\/\/ig.me/m/' + encodeURIComponent(BOOT.contactIg) : ''; }
+// 連到團主的 IG 個人頁（手機會直接開 IG App，按「發送訊息」就能私訊）
+function igDmUrl(){ return BOOT.contactIg ? 'https:\/\/www.instagram.com/' + encodeURIComponent(BOOT.contactIg) + '/' : ''; }
 // 「請洽團主 歪歪」：有設定團主 IG 就變成可以點的小盒子，點了開 IG 私訊
 function contactHtml(ev, asSpan){
   const who = hostNameOf(ev), url = igDmUrl();
